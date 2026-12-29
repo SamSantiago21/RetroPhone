@@ -48,6 +48,21 @@ Future<FakeAppCatalog> _pumpApp(
 }
 
 void main() {
+  testWidgets('home with zero essentials shows no hint or placeholder', (
+    tester,
+  ) async {
+    final settings = RetroSettings(store: MemorySettingsStore());
+    await _pumpApp(tester, settings);
+
+    expect(find.textContaining('ESSENTIALS'), findsNothing);
+    expect(find.byKey(HomeScreen.noEssentialsKey), findsNothing);
+    expect(find.byKey(HomeScreen.essentialsListKey), findsNothing);
+    expect(find.byKey(HomeScreen.essentialsGridKey), findsNothing);
+    expect(find.text('Menu'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('settings persist through the store and reload', () async {
     final store = MemorySettingsStore();
     final first = RetroSettings(store: store);

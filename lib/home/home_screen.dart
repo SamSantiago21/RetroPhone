@@ -524,14 +524,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
         if (settings.essentialIds.isEmpty) {
           _homeAppsLoadAttempted = false;
-          return Center(
-            child: Text(
-              'MENU > SETTINGS > ESSENTIALS',
-              key: HomeScreen.noEssentialsKey,
-              textAlign: TextAlign.center,
-              style: LcdTheme.style(context, LcdTypography.message),
-            ),
-          );
+          return const SizedBox.shrink();
         }
         // Asked for essentials but the catalog has not arrived yet: schedule
         // one guarded load after build instead of firing on every rebuild.
@@ -542,23 +535,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           });
         }
         if (_homeApps.isEmpty && _homeAppsLoading) {
-          return Center(
-            child: Text(
-              'LOADING',
-              style: LcdTheme.style(context, LcdTypography.message),
-            ),
-          );
+          return const SizedBox.shrink();
         }
         final apps = _essentialApps();
         if (apps.isEmpty) {
-          return Center(
-            child: Text(
-              'NO ESSENTIALS FOUND',
-              key: HomeScreen.noEssentialsKey,
-              textAlign: TextAlign.center,
-              style: LcdTheme.style(context, LcdTypography.message),
-            ),
-          );
+          return const SizedBox.shrink();
         }
         if (settings.layout == LcdLayout.grid) {
           return _buildEssentialsGrid(context, apps);
