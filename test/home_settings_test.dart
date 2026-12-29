@@ -231,7 +231,9 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('essentials picker toggles apps via Settings', (tester) async {
+  testWidgets('essentials picker toggles apps via single tap with checkbox', (
+    tester,
+  ) async {
     final settings = RetroSettings(store: MemorySettingsStore());
     await _pumpApp(tester, settings);
 
@@ -247,13 +249,23 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(EssentialsScreen), findsOneWidget);
+    expect(find.byKey(EssentialsScreen.checkboxKey(_maps.id)), findsOneWidget);
+
+    await tester.tap(find.text('Maps'));
+    await tester.pump();
+    expect(settings.essentialIds, [_maps.id]);
 
     await tester.tap(find.text('Maps'));
     await tester.pump();
     expect(settings.essentialIds, isEmpty);
+
     await tester.tap(find.text('Maps'));
     await tester.pump();
     expect(settings.essentialIds, [_maps.id]);
+
+    await tester.tap(find.text('Back'));
+    await tester.pump();
+    expect(find.textContaining('Essentials: 1'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

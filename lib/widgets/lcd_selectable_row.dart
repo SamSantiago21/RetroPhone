@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/lcd_theme.dart';
 
-/// A hard-edged list row that inverts the two LCD colours when selected.
-class LcdSelectableRow extends StatelessWidget {
+/// A hard-edged list row that inverts the two LCD colours when selected
+/// or while pressed (instant snap, no smooth animation).
+class LcdSelectableRow extends StatefulWidget {
   const LcdSelectableRow({
     super.key,
     required this.label,
@@ -20,27 +21,45 @@ class LcdSelectableRow extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   @override
+  State<LcdSelectableRow> createState() => _LcdSelectableRowState();
+}
+
+class _LcdSelectableRowState extends State<LcdSelectableRow> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = LcdTheme.of(context);
-    final background = selected ? colors.ink : colors.glass;
-    final foreground = selected ? colors.glass : colors.ink;
+    final inverted = widget.selected || _pressed;
+    final background = inverted ? colors.ink : colors.glass;
+    final foreground = inverted ? colors.glass : colors.ink;
     final base = LcdTheme.style(context, LcdTypography.appList);
     final textStyle = base.copyWith(color: foreground);
-    final number = leading;
-    final semanticLabel = number == null ? label : '$number $label';
+    final number = widget.leading;
+    final semanticLabel = number == null
+        ? widget.label
+        : '$number ${widget.label}';
 
     return Semantics(
       container: true,
       button: true,
-      selected: selected,
+      selected: widget.selected,
       label: semanticLabel,
-      onTap: onTap,
-      onLongPress: onLongPress,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        onLongPress: onLongPress,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 48),
@@ -60,7 +79,7 @@ class LcdSelectableRow extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  label,
+                  widget.label,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,

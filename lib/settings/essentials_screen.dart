@@ -5,11 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../apps/app_catalog.dart';
 import '../apps/app_entry.dart';
 import '../theme/lcd_theme.dart';
-import '../widgets/lcd_selectable_row.dart';
 import 'retro_settings.dart';
 
-/// Picker for the up-to-six essential apps shown on Home. First tap
-/// highlights, second tap toggles; order follows choice order.
+/// Picker for essential apps shown on Home. Single tap toggles immediately
+/// with a brief pressed highlight; checked apps display a pixel checkbox.
 class EssentialsScreen extends StatefulWidget {
   const EssentialsScreen({
     super.key,
@@ -23,6 +22,8 @@ class EssentialsScreen extends StatefulWidget {
   static const Key listKey = Key('essentials-list');
   static const Key loadingKey = Key('essentials-loading');
   static const Key emptyKey = Key('essentials-empty');
+  static Key checkboxKey(String id) =>
+      ValueKey<String>('essential-checkbox-$id');
 
   @override
   State<EssentialsScreen> createState() => _EssentialsScreenState();
@@ -30,7 +31,6 @@ class EssentialsScreen extends StatefulWidget {
 
 class _EssentialsScreenState extends State<EssentialsScreen> {
   List<AppEntry> _apps = const [];
-  String? _selectedId;
   bool _loaded = false;
 
   @override
@@ -51,14 +51,6 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
       if (!mounted) return;
       setState(() => _loaded = true);
     }
-  }
-
-  void _onTap(AppEntry app) {
-    if (_selectedId == app.id) {
-      widget.settings.toggleEssential(app.id);
-      return;
-    }
-    setState(() => _selectedId = app.id);
   }
 
   @override
@@ -90,20 +82,135 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
           itemCount: _apps.length,
           itemBuilder: (context, index) {
             final app = _apps[index];
-            final essential = widget.settings.isEssential(app.id);
-            final position = widget.settings.essentialIds.indexOf(app.id);
-            return LcdSelectableRow(
+            final label = widget.settings.displayLabel(app);
+            final checked = widget.settings.isEssential(app.id);
+            return _EssentialPickerRow(
               key: ValueKey<String>('essential-row-${app.id}'),
-              leading: essential ? '${position + 1}' : '${index + 1}',
-              label: essential
-                  ? '${widget.settings.displayLabel(app)} *'
-                  : widget.settings.displayLabel(app),
-              selected: _selectedId == app.id,
-              onTap: () => _onTap(app),
+              appId: app.id,
+              label: label,
+              checked: checked,
+              onTap: () => widget.settings.toggleEssential(app.id),
             );
           },
         );
       },
     );
+  }
+}
+
+class _EssentialPickerRow extends StatefulWidget {
+  const _EssentialPickerRow({
+    super.key,
+    required this.appId,
+    required this.label,
+    required this.checked,
+    required this.onTap,
+  });
+
+  final String appId;
+  final String label;
+  final bool checked;
+  final VoidCallback onTap;
+
+  @override
+  State<_EssentialPickerRow> createState() => _EssentialPickerRowState();
+}
+
+class _EssentialPickerRowState extends State<_EssentialPickerRow> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LcdTheme.of(context);
+    final background = _pressed ? colors.ink : colors.glass;
+    final foreground = _pressed ? colors.glass : colors.ink;
+    return Semantics(
+      container: true,
+      button: true,
+      checked: widget.checked,
+      label: widget.label,
+      onTap: widget.onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: widget.onTap,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: background,
+            border: Border(bottom: BorderSide(color: colors.ink, width: 1)),
+          ),
+          child: Row(
+            children: [
+              CustomPaint(
+                key: EssentialsScreen.checkboxKey(widget.appId),
+                size: const Size.square(18),
+                painter: _PixelCheckboxPainter(
+                  checked: widget.checked,
+                  color: foreground,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: LcdTheme.style(
+                    context,
+                    LcdTypography.appList,
+                  ).copyWith(color: foreground),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PixelCheckboxPainter extends CustomPainter {
+  const _PixelCheckboxPainter({required this.checked, required this.color});
+
+  final bool checked;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..isAntiAlias = false
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    canvas.drawRect(
+      Rect.fromLTWH(1, 1, size.width - 2, size.height - 2),
+      stroke,
+    );
+    if (checked) {
+      final fill = Paint()
+        ..color = color
+        ..isAntiAlias = false;
+      canvas.drawRect(
+        Rect.fromLTWH(5, 5, size.width - 10, size.height - 10),
+        fill,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PixelCheckboxPainter oldDelegate) {
+    return oldDelegate.checked != checked || oldDelegate.color != color;
   }
 }
