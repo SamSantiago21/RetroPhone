@@ -7,6 +7,7 @@ import 'retro_settings.dart';
 enum SettingsRow {
   essentials,
   theme,
+  mode,
   textSize,
   layout,
   pause,
@@ -20,6 +21,7 @@ extension SettingsRowDetails on SettingsRow {
   String get label => switch (this) {
     SettingsRow.essentials => 'Essentials',
     SettingsRow.theme => 'Theme',
+    SettingsRow.mode => 'Mode',
     SettingsRow.textSize => 'Text size',
     SettingsRow.layout => 'Layout',
     SettingsRow.pause => 'Pause',
@@ -59,6 +61,8 @@ class SettingsScreen extends StatelessWidget {
         onEssentialsTap();
       case SettingsRow.theme:
         settings.cycleTheme();
+      case SettingsRow.mode:
+        settings.cycleThemeMode();
       case SettingsRow.textSize:
         settings.cycleTextSize();
       case SettingsRow.layout:
@@ -82,6 +86,7 @@ class SettingsScreen extends StatelessWidget {
     return switch (row) {
       SettingsRow.essentials => '${settings.essentialIds.length}',
       SettingsRow.theme => LcdThemeSpec.of(settings.themeId).label,
+      SettingsRow.mode => settings.themeMode.label,
       SettingsRow.textSize => settings.textSize.label,
       SettingsRow.layout => settings.layout.label,
       SettingsRow.pause => settings.pauseEnabled ? 'On' : 'Off',

@@ -2,8 +2,20 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// The five two-colour LCD themes. `glass` is the background colour and
-/// `ink` is the foreground colour; every pair must reach at least 7:1.
+/// User preference for light vs dark LCD palettes.
+enum LcdThemeMode { auto, light, dark }
+
+extension LcdThemeModeDetails on LcdThemeMode {
+  String get label => switch (this) {
+    LcdThemeMode.auto => 'Auto',
+    LcdThemeMode.light => 'Light',
+    LcdThemeMode.dark => 'Dark',
+  };
+}
+
+/// The five two-colour LCD themes. Each theme defines both a light and a
+/// dark (`glass`, `ink`) pair; every pair must keep strong contrast (>= 4.5:1,
+/// targeted >= 7:1).
 enum LcdThemeId { moss, ember, slate, chalk, night }
 
 final class LcdThemeSpec {
@@ -12,12 +24,22 @@ final class LcdThemeSpec {
     required this.label,
     required this.glass,
     required this.ink,
+    required this.darkGlass,
+    required this.darkInk,
   });
 
   final LcdThemeId id;
   final String label;
   final Color glass;
   final Color ink;
+  final Color darkGlass;
+  final Color darkInk;
+
+  ({Color glass, Color ink}) paletteFor(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? (glass: darkGlass, ink: darkInk)
+        : (glass: glass, ink: ink);
+  }
 
   static const List<LcdThemeSpec> all = [
     LcdThemeSpec(
@@ -25,30 +47,40 @@ final class LcdThemeSpec {
       label: 'Moss',
       glass: Color(0xFFB4C39A),
       ink: Color(0xFF1C2A18),
+      darkGlass: Color(0xFF182216),
+      darkInk: Color(0xFFC5D4AA),
     ),
     LcdThemeSpec(
       id: LcdThemeId.ember,
       label: 'Ember',
       glass: Color(0xFFF0C8A0),
       ink: Color(0xFF2E1508),
+      darkGlass: Color(0xFF21140E),
+      darkInk: Color(0xFFF0C8A0),
     ),
     LcdThemeSpec(
       id: LcdThemeId.slate,
       label: 'Slate',
       glass: Color(0xFFC2CED8),
       ink: Color(0xFF16202A),
+      darkGlass: Color(0xFF141B22),
+      darkInk: Color(0xFFC8D6E2),
     ),
     LcdThemeSpec(
       id: LcdThemeId.chalk,
       label: 'Chalk',
       glass: Color(0xFFF5F1E4),
       ink: Color(0xFF191919),
+      darkGlass: Color(0xFF191917),
+      darkInk: Color(0xFFECE6D8),
     ),
     LcdThemeSpec(
       id: LcdThemeId.night,
       label: 'Night',
-      glass: Color(0xFF12181F),
-      ink: Color(0xFFEDE6D6),
+      glass: Color(0xFFDCE2E8),
+      ink: Color(0xFF12181F),
+      darkGlass: Color(0xFF12181F),
+      darkInk: Color(0xFFEDE6D6),
     ),
   ];
 

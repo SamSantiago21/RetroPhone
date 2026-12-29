@@ -95,30 +95,42 @@ class MainActivity : FlutterActivity() {
 
     private fun applyLcdSystemBars() {
         val window = window
+        val isDark = VolumeKeyService.isEffectiveDarkMode(this)
+        val glassColor = VolumeKeyService.readActiveThemeColors(this).first
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val appearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(appearance, appearance)
+            val appearance = if (isDark) 0 else mask
+            window.insetsController?.setSystemBarsAppearance(appearance, mask)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                applyLegacyNavigationBarColors()
+                applyLegacyNavigationBarColors(glassColor)
             }
         } else {
+            @Suppress("DEPRECATION")
             var flags = window.decorView.systemUiVisibility
-            flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            @Suppress("DEPRECATION")
+            if (isDark) {
+                flags = flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    flags = flags and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+                }
+            } else {
+                flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                }
             }
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = flags
-            applyLegacyNavigationBarColors()
+            applyLegacyNavigationBarColors(glassColor)
         }
     }
 
     @Suppress("DEPRECATION")
-    private fun applyLegacyNavigationBarColors() {
+    private fun applyLegacyNavigationBarColors(glassColor: Int) {
         val window = window
         window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = getColor(R.color.lcd_background)
+        window.navigationBarColor = glassColor
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }

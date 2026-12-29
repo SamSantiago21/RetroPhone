@@ -19,11 +19,15 @@ final class LcdColors extends ThemeExtension<LcdColors> {
     required this.textScale,
   });
 
-  factory LcdColors.of(LcdThemeId id, LcdTextSize textSize) {
-    final spec = LcdThemeSpec.of(id);
+  factory LcdColors.of(
+    LcdThemeId id,
+    LcdTextSize textSize, {
+    Brightness brightness = Brightness.light,
+  }) {
+    final palette = LcdThemeSpec.of(id).paletteFor(brightness);
     return LcdColors(
-      glass: spec.glass,
-      ink: spec.ink,
+      glass: palette.glass,
+      ink: palette.ink,
       textScale: textSize.scale,
     );
   }
@@ -203,8 +207,9 @@ abstract final class LcdSystemUi {
 ThemeData buildLcdTheme({
   LcdThemeId themeId = LcdThemeId.moss,
   LcdTextSize textSize = LcdTextSize.standard,
+  Brightness brightness = Brightness.light,
 }) {
-  final colors = LcdColors.of(themeId, textSize);
+  final colors = LcdColors.of(themeId, textSize, brightness: brightness);
   final inkStyle = TextStyle(color: colors.ink);
   final colorScheme = ColorScheme(
     brightness: colors.glass.computeLuminance() < 0.18

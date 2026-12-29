@@ -56,6 +56,7 @@ final class RetroSettings extends ChangeNotifier {
   bool _loaded = false;
 
   LcdThemeId themeId = LcdThemeId.moss;
+  LcdThemeMode themeMode = LcdThemeMode.auto;
   LcdTextSize textSize = LcdTextSize.standard;
   LcdLayout layout = LcdLayout.list;
 
@@ -98,6 +99,10 @@ final class RetroSettings extends ChangeNotifier {
     themeId = LcdThemeId.values.firstWhere(
       (e) => e.name == decoded['theme'],
       orElse: () => LcdThemeId.moss,
+    );
+    themeMode = LcdThemeMode.values.firstWhere(
+      (e) => e.name == decoded['themeMode'],
+      orElse: () => LcdThemeMode.auto,
     );
     textSize = LcdTextSize.values.firstWhere(
       (e) => e.name == decoded['textSize'],
@@ -146,6 +151,7 @@ final class RetroSettings extends ChangeNotifier {
   String toJsonString() {
     return jsonEncode({
       'theme': themeId.name,
+      'themeMode': themeMode.name,
       'textSize': textSize.name,
       'layout': layout.name,
       'essentials': essentialIds,
@@ -180,6 +186,13 @@ final class RetroSettings extends ChangeNotifier {
   });
 
   void setTheme(LcdThemeId value) => update(() => themeId = value);
+
+  void cycleThemeMode() => update(() {
+    final next = (themeMode.index + 1) % LcdThemeMode.values.length;
+    themeMode = LcdThemeMode.values[next];
+  });
+
+  void setThemeMode(LcdThemeMode value) => update(() => themeMode = value);
 
   void cycleTextSize() => update(() {
     final next = (textSize.index + 1) % LcdTextSize.values.length;

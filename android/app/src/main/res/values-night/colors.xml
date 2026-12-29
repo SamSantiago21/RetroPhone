@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Moss dark glass so launching in dark mode does not flash light. -->
+    <color name="lcd_background">#182216</color>
+</resources>

@@ -245,6 +245,25 @@ class VolumeKeyService : AccessibilityService() {
             onChangeListener?.invoke()
         }
 
+        fun isEffectiveDarkMode(context: Context): Boolean {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val raw = prefs.getString(KEY_SETTINGS, null)
+            val mode = try {
+                if (raw.isNullOrEmpty()) "auto" else JSONObject(raw).optString("themeMode", "auto")
+            } catch (_: Exception) {
+                "auto"
+            }
+            return when (mode) {
+                "light" -> false
+                "dark" -> true
+                else -> {
+                    val nightMask = context.resources.configuration.uiMode and
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                    nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                }
+            }
+        }
+
         fun readActiveThemeColors(context: Context): Pair<Int, Int> {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val raw = prefs.getString(KEY_SETTINGS, null)
@@ -253,12 +272,23 @@ class VolumeKeyService : AccessibilityService() {
             } catch (_: Exception) {
                 "moss"
             }
-            return when (themeName) {
-                "ember" -> 0xFFF0C8A0.toInt() to 0xFF2E1508.toInt()
-                "slate" -> 0xFFC2CED8.toInt() to 0xFF16202A.toInt()
-                "chalk" -> 0xFFF5F1E4.toInt() to 0xFF191919.toInt()
-                "night" -> 0xFF12181F.toInt() to 0xFFEDE6D6.toInt()
-                else -> 0xFFB4C39A.toInt() to 0xFF1C2A18.toInt()
+            val dark = isEffectiveDarkMode(context)
+            return if (dark) {
+                when (themeName) {
+                    "ember" -> 0xFF21140E.toInt() to 0xFFF0C8A0.toInt()
+                    "slate" -> 0xFF141B22.toInt() to 0xFFC8D6E2.toInt()
+                    "chalk" -> 0xFF191917.toInt() to 0xFFECE6D8.toInt()
+                    "night" -> 0xFF12181F.toInt() to 0xFFEDE6D6.toInt()
+                    else -> 0xFF182216.toInt() to 0xFFC5D4AA.toInt()
+                }
+            } else {
+                when (themeName) {
+                    "ember" -> 0xFFF0C8A0.toInt() to 0xFF2E1508.toInt()
+                    "slate" -> 0xFFC2CED8.toInt() to 0xFF16202A.toInt()
+                    "chalk" -> 0xFFF5F1E4.toInt() to 0xFF191919.toInt()
+                    "night" -> 0xFFDCE2E8.toInt() to 0xFF12181F.toInt()
+                    else -> 0xFFB4C39A.toInt() to 0xFF1C2A18.toInt()
+                }
             }
         }
     }
