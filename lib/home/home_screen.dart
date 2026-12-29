@@ -28,6 +28,7 @@ import '../wallpaper/wallpaper_screen.dart';
 import '../wallpaper/wallpaper_setter.dart';
 import '../widgets/lcd_screen.dart';
 import '../widgets/lcd_selectable_row.dart';
+import 'essential_icon.dart';
 
 enum _HomeView {
   clock,
@@ -84,6 +85,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   StreamSubscription<void>? _homePressSubscription;
   StreamSubscription<void>? _catalogChangesSubscription;
   List<AppEntry> _homeApps = const [];
+  bool _homeAppsLoading = false;
+  bool _homeAppsLoadAttempted = false;
   String? _selectedEssentialId;
   bool _launchingEssential = false;
   AppEntry? _pendingPauseApp;
@@ -119,6 +122,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadHomeApps() async {
+    if (_homeAppsLoading) return;
+    _homeAppsLoading = true;
+    _homeAppsLoadAttempted = true;
     try {
       final apps = sortAppEntries(await widget.appCatalog.loadApps());
       if (!mounted) return;
@@ -127,6 +133,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       setState(() => _homeApps = apps);
     } catch (_) {
       // Keep the last known list (or empty) on failure.
+    } finally {
+      _homeAppsLoading = false;
     }
   }
 
@@ -486,6 +494,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _catalogChangesSubscription = null;
         }
         if (settings.essentialIds.isEmpty) {
+          _homeAppsLoadAttempted = false;
           return Center(
             child: Text(
               'MENU > SETTINGS > ESSENTIALS',
@@ -495,10 +504,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           );
         }
-        // Asked for essentials but the catalog has not arrived (or an
-        // essential vanished): load once the ids are known.
-        if (_homeApps.isEmpty) {
-          unawaited(_loadHomeApps());
+        // Asked for essentials but the catalog has not arrived yet: schedule
+        // one guarded load after build instead of firing on every rebuild.
+        if (_homeApps.isEmpty && !_homeAppsLoadAttempted && !_homeAppsLoading) {
+          _homeAppsLoadAttempted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_loadHomeApps());
+          });
+        }
+        if (_homeApps.isEmpty && _homeAppsLoading) {
           return Center(
             child: Text(
               'LOADING',
@@ -572,14 +586,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               padding: const EdgeInsets.all(8),
               alignment: Alignment.centerLeft,
-              child: Text(
-                semanticLabel,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: LcdTheme.style(
-                  context,
-                  LcdTypography.appList,
-                ).copyWith(color: selected ? colors.glass : colors.ink),
+              child: Row(
+                children: [
+                  EssentialIcon(
+                    key: ValueKey<String>('home-essential-icon-${app.id}'),
+                    seed: app.id,
+                    color: selected ? colors.glass : colors.ink,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      semanticLabel,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: LcdTheme.style(
+                        context,
+                        LcdTypography.appList,
+                      ).copyWith(color: selected ? colors.glass : colors.ink),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

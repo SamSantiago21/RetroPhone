@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:retro_phone/app.dart';
 import 'package:retro_phone/apps/app_entry.dart';
+import 'package:retro_phone/home/essential_icon.dart';
 import 'package:retro_phone/home/home_screen.dart';
 import 'package:retro_phone/settings/essentials_screen.dart';
 import 'package:retro_phone/settings/retro_settings.dart';
+import 'package:retro_phone/settings/settings_screen.dart';
 import 'package:retro_phone/theme/lcd_themes.dart';
 
 import 'support/fakes.dart';
@@ -101,7 +103,9 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('grid layout shows essentials as tiles', (tester) async {
+  testWidgets('grid layout shows essentials as tiles with pixel icons', (
+    tester,
+  ) async {
     final settings = RetroSettings(store: MemorySettingsStore());
     settings
       ..essentialIds = [_calendar.id]
@@ -109,7 +113,77 @@ void main() {
     await _pumpApp(tester, settings);
 
     expect(find.byKey(HomeScreen.essentialsGridKey), findsOneWidget);
+    expect(find.byType(EssentialIcon), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('home-essential-icon-${_calendar.id}')),
+      findsOneWidget,
+    );
     expect(find.text('1 Calendar'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('EssentialIcon bitmaps are deterministic and non-empty', () {
+    final a = EssentialIcon.bitmapFor(_calendar.id);
+    final b = EssentialIcon.bitmapFor(_calendar.id);
+    expect(a, b);
+    expect(a, hasLength(EssentialIcon.gridSize * EssentialIcon.gridSize));
+    expect(a.where((cell) => cell).length, greaterThanOrEqualTo(5));
+  });
+
+  testWidgets('empty catalog does not loop home essential reloads', (
+    tester,
+  ) async {
+    final settings = RetroSettings(store: MemorySettingsStore())
+      ..essentialIds = [_calendar.id];
+    final catalog = FakeAppCatalog(apps: const []);
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+    tester.binding.platformDispatcher.onMetricsChanged?.call();
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
+
+    await tester.pumpWidget(
+      RetroPhoneApp(
+        clock: FakeClock(DateTime(2026, 12, 29, 14, 5, 10)),
+        batterySource: FakeBatterySource(),
+        appCatalog: catalog,
+        homePressSource: FakeHomePressSource(),
+        fontLicenceSource: FakeFontLicenceSource(),
+        settings: settings,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+
+    expect(catalog.loadCount, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Settings cycles theme, text size and layout', (tester) async {
+    final settings = RetroSettings(store: MemorySettingsStore());
+    await _pumpApp(tester, settings);
+
+    await tester.tap(find.text('Menu'));
+    await tester.pump();
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+
+    Future<void> tapRowTwice(SettingsRow row) async {
+      final finder = find.byKey(SettingsScreen.rowKey(row));
+      await tester.tap(finder);
+      await tester.pump();
+      await tester.tap(finder);
+      await tester.pump();
+    }
+
+    await tapRowTwice(SettingsRow.theme);
+    expect(settings.themeId, LcdThemeId.ember);
+    await tapRowTwice(SettingsRow.textSize);
+    expect(settings.textSize, LcdTextSize.large);
+    await tapRowTwice(SettingsRow.layout);
+    expect(settings.layout, LcdLayout.grid);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
