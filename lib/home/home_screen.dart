@@ -24,6 +24,8 @@ import '../settings/retro_settings.dart';
 import '../settings/settings_screen.dart';
 import '../theme/lcd_theme.dart';
 import '../theme/lcd_themes.dart';
+import '../volume/volume_screen.dart';
+import '../volume/volume_source.dart';
 import '../wallpaper/wallpaper_screen.dart';
 import '../wallpaper/wallpaper_setter.dart';
 import '../widgets/lcd_screen.dart';
@@ -39,6 +41,7 @@ enum _HomeView {
   settings,
   essentials,
   wallpaper,
+  volume,
   pause,
   about,
 }
@@ -54,6 +57,7 @@ class HomeScreen extends StatefulWidget {
     this.settings,
     this.pauseRandom,
     this.wallpaperSetter,
+    this.volumeSource,
   });
 
   final Clock clock;
@@ -64,6 +68,7 @@ class HomeScreen extends StatefulWidget {
   final RetroSettings? settings;
   final Random? pauseRandom;
   final WallpaperSetter? wallpaperSetter;
+  final VolumeSource? volumeSource;
 
   static const Key screenKey = Key('lcd-screen');
   static const Key essentialsListKey = Key('home-essentials');
@@ -339,6 +344,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _HomeView.wallpaper:
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() => _view = _HomeView.settings);
+      case _HomeView.volume:
+        FocusManager.instance.primaryFocus?.unfocus();
+        setState(() => _view = _HomeView.settings);
       case _HomeView.pause:
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() {
@@ -473,6 +481,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _openWallpaper() {
     setState(() => _view = _HomeView.wallpaper);
+  }
+
+  void _openVolume() {
+    setState(() => _view = _HomeView.volume);
   }
 
   void _openEssentials() {
@@ -717,6 +729,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             settings: _settings,
             onEssentialsTap: _openEssentials,
             onWallpaperTap: _openWallpaper,
+            onVolumeTap: _openVolume,
           ),
         );
       case _HomeView.essentials:
@@ -741,6 +754,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: WallpaperScreen(
             random: _pauseRandom,
             setter: widget.wallpaperSetter ?? const PlatformWallpaperSetter(),
+          ),
+        );
+      case _HomeView.volume:
+        return LcdScreen(
+          title: 'VOLUME PANEL',
+          statusTime: statusTime,
+          batteryLevel: _batteryLevel,
+          rightLabel: 'Back',
+          onRightPressed: _goBack,
+          child: VolumeScreen(
+            source: widget.volumeSource ?? const PlatformVolumeSource(),
           ),
         );
       case _HomeView.pause:

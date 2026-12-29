@@ -18,6 +18,7 @@ class MainActivity : FlutterActivity() {
     private var launcherChannel: MethodChannel? = null
     private var settingsHandler: SettingsHandler? = null
     private var wallpaperHandler: WallpaperHandler? = null
+    private var volumeHandler: VolumeHandler? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +54,11 @@ class MainActivity : FlutterActivity() {
         wallpaperHandler = wallpaper
         MethodChannel(messenger, WALLPAPER_CHANNEL).setMethodCallHandler(wallpaper)
 
+        val volume = VolumeHandler(applicationContext)
+        volumeHandler = volume
+        MethodChannel(messenger, VOLUME_CHANNEL).setMethodCallHandler(volume)
+        EventChannel(messenger, VOLUME_CHANGES_CHANNEL).setStreamHandler(volume)
+
         launcherChannel = MethodChannel(messenger, LAUNCHER_CHANNEL)
     }
 
@@ -74,6 +80,8 @@ class MainActivity : FlutterActivity() {
         launcherChannel = null
         settingsHandler = null
         wallpaperHandler = null
+        volumeHandler?.dispose()
+        volumeHandler = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -115,5 +123,7 @@ class MainActivity : FlutterActivity() {
         private const val LAUNCHER_CHANNEL = "retro_phone/launcher"
         private const val SETTINGS_CHANNEL = "retro_phone/settings"
         private const val WALLPAPER_CHANNEL = "retro_phone/wallpaper"
+        private const val VOLUME_CHANNEL = "retro_phone/volume"
+        private const val VOLUME_CHANGES_CHANNEL = "retro_phone/volume/changes"
     }
 }

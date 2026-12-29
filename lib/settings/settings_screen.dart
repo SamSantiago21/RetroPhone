@@ -12,6 +12,7 @@ enum SettingsRow {
   pause,
   pauseWait,
   wallpaper,
+  volume,
 }
 
 extension SettingsRowDetails on SettingsRow {
@@ -23,6 +24,7 @@ extension SettingsRowDetails on SettingsRow {
     SettingsRow.pause => 'Pause',
     SettingsRow.pauseWait => 'Pause wait',
     SettingsRow.wallpaper => 'Lock wallpaper',
+    SettingsRow.volume => 'Volume panel',
   };
 }
 
@@ -35,11 +37,13 @@ class SettingsScreen extends StatefulWidget {
     required this.settings,
     required this.onEssentialsTap,
     this.onWallpaperTap,
+    this.onVolumeTap,
   });
 
   final RetroSettings settings;
   final VoidCallback onEssentialsTap;
   final VoidCallback? onWallpaperTap;
+  final VoidCallback? onVolumeTap;
 
   static const Key listKey = Key('settings-list');
   static Key rowKey(SettingsRow row) =>
@@ -80,6 +84,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       case SettingsRow.wallpaper:
         widget.onWallpaperTap?.call();
+      case SettingsRow.volume:
+        widget.onVolumeTap?.call();
     }
   }
 
@@ -93,6 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       SettingsRow.pause => settings.pauseEnabled ? 'On' : 'Off',
       SettingsRow.pauseWait => settings.pauseWaitEnabled ? 'On' : 'Off',
       SettingsRow.wallpaper => '',
+      SettingsRow.volume => '',
     };
   }
 
@@ -109,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               LcdSelectableRow(
                 key: SettingsScreen.rowKey(row),
                 leading: '${row.index + 1}',
-                label: row == SettingsRow.wallpaper
+                label: row == SettingsRow.wallpaper || row == SettingsRow.volume
                     ? row.label
                     : '${row.label}: ${_valueLabel(row)}',
                 selected: _selected == row,
