@@ -13,6 +13,7 @@ enum SettingsRow {
   pauseWait,
   wallpaper,
   volume,
+  notifications,
 }
 
 extension SettingsRowDetails on SettingsRow {
@@ -25,6 +26,7 @@ extension SettingsRowDetails on SettingsRow {
     SettingsRow.pauseWait => 'Pause wait',
     SettingsRow.wallpaper => 'Lock wallpaper',
     SettingsRow.volume => 'Volume panel',
+    SettingsRow.notifications => 'Notifications',
   };
 }
 
@@ -38,12 +40,14 @@ class SettingsScreen extends StatefulWidget {
     required this.onEssentialsTap,
     this.onWallpaperTap,
     this.onVolumeTap,
+    this.onNotificationsTap,
   });
 
   final RetroSettings settings;
   final VoidCallback onEssentialsTap;
   final VoidCallback? onWallpaperTap;
   final VoidCallback? onVolumeTap;
+  final VoidCallback? onNotificationsTap;
 
   static const Key listKey = Key('settings-list');
   static Key rowKey(SettingsRow row) =>
@@ -86,6 +90,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         widget.onWallpaperTap?.call();
       case SettingsRow.volume:
         widget.onVolumeTap?.call();
+      case SettingsRow.notifications:
+        widget.onNotificationsTap?.call();
     }
   }
 
@@ -100,6 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       SettingsRow.pauseWait => settings.pauseWaitEnabled ? 'On' : 'Off',
       SettingsRow.wallpaper => '',
       SettingsRow.volume => '',
+      SettingsRow.notifications => '',
     };
   }
 
@@ -116,7 +123,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               LcdSelectableRow(
                 key: SettingsScreen.rowKey(row),
                 leading: '${row.index + 1}',
-                label: row == SettingsRow.wallpaper || row == SettingsRow.volume
+                label:
+                    row == SettingsRow.wallpaper ||
+                        row == SettingsRow.volume ||
+                        row == SettingsRow.notifications
                     ? row.label
                     : '${row.label}: ${_valueLabel(row)}',
                 selected: _selected == row,

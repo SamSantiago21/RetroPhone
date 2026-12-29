@@ -2,4 +2,6 @@
 <resources>
     <string name="volume_service_label">RetroPhone Volume Panel</string>
     <string name="volume_service_description">Intercepts hardware volume up and down keys to draw the two-colour RetroPhone volume panel over apps. Does not read screen content and needs no overlay permission. Normal volume behaviour applies when disabled.</string>
+    <string name="notification_service_label">RetroPhone Notifications</string>
+    <string name="notification_service_description">Shows active notifications inside RetroPhone. Notification contents are never stored or logged.</string>
 </resources>

@@ -17,6 +17,8 @@ import '../clock/clock.dart';
 import '../clock/clock_display.dart';
 import '../clock/clock_format.dart';
 import '../menu/main_menu.dart';
+import '../notifications/notification_source.dart';
+import '../notifications/notifications_screen.dart';
 import '../pause/pause_gate.dart';
 import '../pause/pause_screen.dart';
 import '../settings/essentials_screen.dart';
@@ -42,6 +44,7 @@ enum _HomeView {
   essentials,
   wallpaper,
   volume,
+  notifications,
   pause,
   about,
 }
@@ -58,6 +61,7 @@ class HomeScreen extends StatefulWidget {
     this.pauseRandom,
     this.wallpaperSetter,
     this.volumeSource,
+    this.notificationSource,
   });
 
   final Clock clock;
@@ -69,6 +73,7 @@ class HomeScreen extends StatefulWidget {
   final Random? pauseRandom;
   final WallpaperSetter? wallpaperSetter;
   final VolumeSource? volumeSource;
+  final NotificationSource? notificationSource;
 
   static const Key screenKey = Key('lcd-screen');
   static const Key essentialsListKey = Key('home-essentials');
@@ -84,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int? _batteryLevel;
   _HomeView _view = _HomeView.clock;
   MainMenuItem? _selectedMenuItem;
+  _HomeView _notificationsReturnView = _HomeView.clock;
   bool _openingSettings = false;
   Timer? _minuteTimer;
   StreamSubscription<int>? _batterySubscription;
@@ -347,6 +353,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _HomeView.volume:
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() => _view = _HomeView.settings);
+      case _HomeView.notifications:
+        FocusManager.instance.primaryFocus?.unfocus();
+        setState(() => _view = _notificationsReturnView);
       case _HomeView.pause:
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() {
@@ -485,6 +494,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _openVolume() {
     setState(() => _view = _HomeView.volume);
+  }
+
+  void _openNotifications({required _HomeView returnTo}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _notificationsReturnView = returnTo;
+      _view = _HomeView.notifications;
+    });
   }
 
   void _openEssentials() {
@@ -661,6 +678,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           batteryLevel: _batteryLevel,
           leftLabel: 'Menu',
           onLeftPressed: _openMenu,
+          onStatusTap: () => _openNotifications(returnTo: _HomeView.clock),
           child: Column(
             children: [
               Expanded(
@@ -730,6 +748,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onEssentialsTap: _openEssentials,
             onWallpaperTap: _openWallpaper,
             onVolumeTap: _openVolume,
+            onNotificationsTap: () =>
+                _openNotifications(returnTo: _HomeView.settings),
           ),
         );
       case _HomeView.essentials:
@@ -765,6 +785,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onRightPressed: _goBack,
           child: VolumeScreen(
             source: widget.volumeSource ?? const PlatformVolumeSource(),
+          ),
+        );
+      case _HomeView.notifications:
+        return LcdScreen(
+          title: 'NOTIFICATIONS',
+          statusTime: statusTime,
+          batteryLevel: _batteryLevel,
+          rightLabel: 'Back',
+          onRightPressed: _goBack,
+          child: NotificationsScreen(
+            source:
+                widget.notificationSource ?? const PlatformNotificationSource(),
           ),
         );
       case _HomeView.pause:

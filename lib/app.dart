@@ -9,6 +9,7 @@ import 'apps/home_press_source.dart';
 import 'battery/battery_source.dart';
 import 'clock/clock.dart';
 import 'home/home_screen.dart';
+import 'notifications/notification_source.dart';
 import 'settings/retro_settings.dart';
 import 'theme/lcd_theme.dart';
 import 'volume/volume_source.dart';
@@ -27,6 +28,7 @@ class RetroPhoneApp extends StatefulWidget {
     this.pauseRandom,
     this.wallpaperSetter,
     this.volumeSource,
+    this.notificationSource,
   });
 
   final Clock clock;
@@ -39,6 +41,7 @@ class RetroPhoneApp extends StatefulWidget {
   final Random? pauseRandom;
   final WallpaperSetter? wallpaperSetter;
   final VolumeSource? volumeSource;
+  final NotificationSource? notificationSource;
 
   @override
   State<RetroPhoneApp> createState() => _RetroPhoneAppState();
@@ -88,6 +91,7 @@ class _RetroPhoneAppState extends State<RetroPhoneApp> {
             pauseRandom: widget.pauseRandom,
             wallpaperSetter: widget.wallpaperSetter,
             volumeSource: widget.volumeSource,
+            notificationSource: widget.notificationSource,
           ),
         );
       },
