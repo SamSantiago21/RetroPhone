@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../apps/app_entry.dart';
 import '../theme/lcd_themes.dart';
 
 /// Persistence backend for [RetroSettings]. The platform implementation
@@ -211,6 +212,34 @@ final class RetroSettings extends ChangeNotifier {
       });
     });
     return count;
+  }
+
+  bool isHidden(String id) => hiddenIds.contains(id);
+
+  void setHidden(String id, bool hidden) {
+    update(() {
+      hiddenIds = hidden
+          ? Set.unmodifiable({...hiddenIds, id})
+          : Set.unmodifiable(hiddenIds.where((e) => e != id));
+    });
+  }
+
+  /// The label shown for [app]: the user's rename, or the real label.
+  String displayLabel(AppEntry app) => renamedLabels[app.id] ?? app.label;
+
+  /// Sets a user label for [id]; an empty value restores the real label.
+  void setDisplayLabel(String id, String label) {
+    final trimmed = label.trim();
+    update(() {
+      if (trimmed.isEmpty) {
+        renamedLabels = Map.unmodifiable({
+          for (final e in renamedLabels.entries)
+            if (e.key != id) e.key: e.value,
+        });
+      } else {
+        renamedLabels = Map.unmodifiable({...renamedLabels, id: trimmed});
+      }
+    });
   }
 
   /// Drops essentials that are no longer installed. Returns true if changed.

@@ -9,6 +9,8 @@ import '../about/app_info.dart';
 import '../apps/app_catalog.dart';
 import '../apps/app_drawer.dart';
 import '../apps/app_entry.dart';
+import '../apps/app_options_screen.dart';
+import '../apps/rename_screen.dart';
 import '../apps/home_press_source.dart';
 import '../battery/battery_source.dart';
 import '../clock/clock.dart';
@@ -25,7 +27,17 @@ import '../theme/lcd_themes.dart';
 import '../widgets/lcd_screen.dart';
 import '../widgets/lcd_selectable_row.dart';
 
-enum _HomeView { clock, menu, apps, settings, essentials, pause, about }
+enum _HomeView {
+  clock,
+  menu,
+  apps,
+  options,
+  rename,
+  settings,
+  essentials,
+  pause,
+  about,
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -73,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _pauseCode = '';
   Duration _pauseWait = Duration.zero;
   bool _pausePassedHandled = false;
+  AppEntry? _optionsApp;
   late final Random _pauseRandom;
 
   @override
@@ -104,6 +117,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final apps = sortAppEntries(await widget.appCatalog.loadApps());
       if (!mounted) return;
+      // Safely drop essentials that are no longer installed.
+      _settings.pruneEssentials({for (final app in apps) app.id});
       setState(() => _homeApps = apps);
     } catch (_) {
       // Keep the last known list (or empty) on failure.
@@ -211,6 +226,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _openOptions(AppEntry app) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _optionsApp = app;
+      _view = _HomeView.options;
+    });
+  }
+
+  Future<void> _openFromOptions(AppEntry app) async {
+    if (shouldPause(_settings, app)) {
+      _requestPause(app);
+      return;
+    }
+    var launched = false;
+    try {
+      launched = await widget.appCatalog.launchApp(app);
+    } catch (_) {
+      launched = false;
+    }
+    if (!mounted) return;
+    if (launched) {
+      _goHome();
+    } else {
+      setState(() => _view = _HomeView.apps);
+    }
+  }
+
+  void _toggleHiddenFromOptions() {
+    final app = _optionsApp;
+    if (app == null) return;
+    _settings.setHidden(app.id, !_settings.isHidden(app.id));
+    setState(() {
+      _optionsApp = null;
+      _view = _HomeView.apps;
+    });
+  }
+
+  void _saveRename(String name) {
+    final app = _optionsApp;
+    if (app == null) return;
+    _settings.setDisplayLabel(app.id, name);
+    setState(() {
+      _optionsApp = null;
+      _view = _HomeView.apps;
+    });
+  }
+
   void _openMenu() {
     if (_view != _HomeView.clock) {
       return;
@@ -236,6 +298,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _view = _HomeView.clock;
       _selectedMenuItem = null;
       _selectedEssentialId = null;
+      _optionsApp = null;
     });
   }
 
@@ -266,6 +329,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _pendingPauseApp = null;
           _view = _HomeView.apps;
         });
+      case _HomeView.options:
+        FocusManager.instance.primaryFocus?.unfocus();
+        setState(() {
+          _optionsApp = null;
+          _view = _HomeView.apps;
+        });
+      case _HomeView.rename:
+        FocusManager.instance.primaryFocus?.unfocus();
+        setState(() => _view = _HomeView.options);
       case _HomeView.about:
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() {
@@ -445,7 +517,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             return LcdSelectableRow(
               key: ValueKey<String>('home-essential-${app.id}'),
               leading: '${index + 1}',
-              label: app.label,
+              label: _settings.displayLabel(app),
               selected: _selectedEssentialId == app.id,
               onTap: () => _onEssentialTap(app),
             );
@@ -470,7 +542,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       itemBuilder: (context, index) {
         final app = apps[index];
         final selected = _selectedEssentialId == app.id;
-        final semanticLabel = '${index + 1} ${app.label}';
+        final semanticLabel = '${index + 1} ${_settings.displayLabel(app)}';
         return Semantics(
           container: true,
           button: true,
@@ -591,6 +663,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onLaunchSucceeded: _goHome,
             shouldPauseApp: (app) => shouldPause(_settings, app),
             onPauseRequested: _requestPause,
+            settings: _settings,
+            onOptionsRequested: _openOptions,
           ),
         );
       case _HomeView.settings:
@@ -630,6 +704,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onPassed: _onPausePassed,
             onCancel: _goBack,
           ),
+        );
+      case _HomeView.options:
+        final optionsApp = _optionsApp;
+        return LcdScreen(
+          title: optionsApp == null
+              ? 'OPTIONS'
+              : _settings.displayLabel(optionsApp).toUpperCase(),
+          statusTime: statusTime,
+          batteryLevel: _batteryLevel,
+          rightLabel: 'Back',
+          onRightPressed: _goBack,
+          child: optionsApp == null
+              ? const SizedBox.shrink()
+              : AppOptionsScreen(
+                  app: optionsApp,
+                  settings: _settings,
+                  onOpen: () => unawaited(_openFromOptions(optionsApp)),
+                  onToggleHidden: _toggleHiddenFromOptions,
+                  onRename: () => setState(() => _view = _HomeView.rename),
+                ),
+        );
+      case _HomeView.rename:
+        final renameApp = _optionsApp;
+        return LcdScreen(
+          title: 'RENAME',
+          statusTime: statusTime,
+          batteryLevel: _batteryLevel,
+          showSoftKeys: false,
+          child: renameApp == null
+              ? const SizedBox.shrink()
+              : RenameScreen(
+                  app: renameApp,
+                  settings: _settings,
+                  onSave: _saveRename,
+                  onBack: _goBack,
+                ),
         );
       case _HomeView.about:
         return LcdScreen(

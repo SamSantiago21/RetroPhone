@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../home/soft_key_bar.dart';
+import '../settings/retro_settings.dart';
 import '../theme/lcd_theme.dart';
 import '../widgets/lcd_selectable_row.dart';
 import 'app_catalog.dart';
@@ -16,6 +17,8 @@ class AppDrawer extends StatefulWidget {
     required this.onLaunchSucceeded,
     this.shouldPauseApp,
     this.onPauseRequested,
+    this.settings,
+    this.onOptionsRequested,
   });
 
   final AppCatalog catalog;
@@ -26,6 +29,11 @@ class AppDrawer extends StatefulWidget {
   /// true for an app, [onPauseRequested] runs instead of launching.
   final bool Function(AppEntry app)? shouldPauseApp;
   final ValueChanged<AppEntry>? onPauseRequested;
+
+  /// Optional app management (milestone 7): hidden/renamed labels and
+  /// long-press options. Null keeps the plain drawer behaviour.
+  final RetroSettings? settings;
+  final ValueChanged<AppEntry>? onOptionsRequested;
 
   static const Key searchKey = Key('app-search');
   static const Key listKey = Key('app-list');
@@ -66,12 +74,56 @@ class _AppDrawerState extends State<AppDrawer> {
     super.dispose();
   }
 
+  /// Apps shown for the current query. With settings attached, hidden
+  /// apps are excluded for an empty query but found (and labelled) by
+  /// search; search matches both the renamed and the original label.
+  List<AppEntry> _visibleApps(List<AppEntry> apps, String query) {
+    final settings = widget.settings;
+    final normalized = query.trim().toLowerCase();
+    return List.unmodifiable(
+      apps.where((app) {
+        if (settings != null &&
+            normalized.isEmpty &&
+            settings.isHidden(app.id)) {
+          return false;
+        }
+        if (normalized.isEmpty) return true;
+        final label = settings?.displayLabel(app) ?? app.label;
+        return label.toLowerCase().contains(normalized) ||
+            app.label.toLowerCase().contains(normalized);
+      }),
+    );
+  }
+
+  String _rowLabel(AppEntry app) {
+    final settings = widget.settings;
+    final label = settings?.displayLabel(app) ?? app.label;
+    final hidden = settings?.isHidden(app.id) ?? false;
+    return hidden && _query.trim().isNotEmpty ? '$label (HIDDEN)' : label;
+  }
+
+  List<AppEntry> _sortLoaded(List<AppEntry> apps) {
+    final sorted = sortAppEntries(apps);
+    final settings = widget.settings;
+    if (settings == null) return sorted;
+    final copy = [...sorted];
+    copy.sort((a, b) {
+      final byLabel = settings
+          .displayLabel(a)
+          .toLowerCase()
+          .compareTo(settings.displayLabel(b).toLowerCase());
+      if (byLabel != 0) return byLabel;
+      return sortAppEntries([a, b]).first == a ? -1 : 1;
+    });
+    return List.unmodifiable(copy);
+  }
+
   void _onQueryChanged(String value) {
     setState(() {
       _query = value;
       final selectedId = _selectedId;
       if (selectedId != null &&
-          !filterAppEntries(_apps, value).any((app) => app.id == selectedId)) {
+          !_visibleApps(_apps, value).any((app) => app.id == selectedId)) {
         _selectedId = null;
       }
     });
@@ -84,7 +136,7 @@ class _AppDrawerState extends State<AppDrawer> {
     }
     _refreshing = true;
     try {
-      final apps = sortAppEntries(await widget.catalog.loadApps());
+      final apps = _sortLoaded(await widget.catalog.loadApps());
       if (!mounted) {
         return;
       }
@@ -92,10 +144,7 @@ class _AppDrawerState extends State<AppDrawer> {
         _apps = apps;
         final selectedId = _selectedId;
         if (selectedId != null &&
-            !filterAppEntries(
-              apps,
-              _query,
-            ).any((app) => app.id == selectedId)) {
+            !_visibleApps(apps, _query).any((app) => app.id == selectedId)) {
           _selectedId = null;
         }
         _initialLoadComplete = true;
@@ -126,7 +175,7 @@ class _AppDrawerState extends State<AppDrawer> {
     if (selectedId == null) {
       return null;
     }
-    for (final app in filterAppEntries(_apps, _query)) {
+    for (final app in _visibleApps(_apps, _query)) {
       if (app.id == selectedId) {
         return app;
       }
@@ -190,7 +239,7 @@ class _AppDrawerState extends State<AppDrawer> {
   @override
   Widget build(BuildContext context) {
     final colors = LcdTheme.of(context);
-    final filteredApps = filterAppEntries(_apps, _query);
+    final filteredApps = _visibleApps(_apps, _query);
 
     return Column(
       children: [
@@ -284,9 +333,12 @@ class _AppDrawerState extends State<AppDrawer> {
         final app = apps[index];
         return LcdSelectableRow(
           key: ValueKey<String>('app-row-${app.id}'),
-          label: app.label,
+          label: _rowLabel(app),
           selected: app.id == _selectedId,
           onTap: () => _onRowTap(app),
+          onLongPress: widget.onOptionsRequested == null
+              ? null
+              : () => widget.onOptionsRequested!(app),
         );
       },
     );

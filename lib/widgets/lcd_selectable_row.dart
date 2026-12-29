@@ -10,12 +10,14 @@ class LcdSelectableRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.leading,
+    this.onLongPress,
   });
 
   final String label;
   final String? leading;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +35,12 @@ class LcdSelectableRow extends StatelessWidget {
       selected: selected,
       label: semanticLabel,
       onTap: onTap,
+      onLongPress: onLongPress,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 48),

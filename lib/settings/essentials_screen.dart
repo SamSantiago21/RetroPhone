@@ -95,7 +95,9 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
             return LcdSelectableRow(
               key: ValueKey<String>('essential-row-${app.id}'),
               leading: essential ? '${position + 1}' : '${index + 1}',
-              label: essential ? '${app.label} *' : app.label,
+              label: essential
+                  ? '${widget.settings.displayLabel(app)} *'
+                  : widget.settings.displayLabel(app),
               selected: _selectedId == app.id,
               onTap: () => _onTap(app),
             );
