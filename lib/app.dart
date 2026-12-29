@@ -11,6 +11,7 @@ import 'clock/clock.dart';
 import 'home/home_screen.dart';
 import 'settings/retro_settings.dart';
 import 'theme/lcd_theme.dart';
+import 'wallpaper/wallpaper_setter.dart';
 
 class RetroPhoneApp extends StatefulWidget {
   const RetroPhoneApp({
@@ -23,6 +24,7 @@ class RetroPhoneApp extends StatefulWidget {
     this.settingsStore,
     this.settings,
     this.pauseRandom,
+    this.wallpaperSetter,
   });
 
   final Clock clock;
@@ -33,6 +35,7 @@ class RetroPhoneApp extends StatefulWidget {
   final SettingsStore? settingsStore;
   final RetroSettings? settings;
   final Random? pauseRandom;
+  final WallpaperSetter? wallpaperSetter;
 
   @override
   State<RetroPhoneApp> createState() => _RetroPhoneAppState();
@@ -80,6 +83,7 @@ class _RetroPhoneAppState extends State<RetroPhoneApp> {
             fontLicenceSource: widget.fontLicenceSource,
             settings: _settings,
             pauseRandom: widget.pauseRandom,
+            wallpaperSetter: widget.wallpaperSetter,
           ),
         );
       },

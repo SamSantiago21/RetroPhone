@@ -4,7 +4,15 @@ import '../theme/lcd_themes.dart';
 import '../widgets/lcd_selectable_row.dart';
 import 'retro_settings.dart';
 
-enum SettingsRow { essentials, theme, textSize, layout, pause, pauseWait }
+enum SettingsRow {
+  essentials,
+  theme,
+  textSize,
+  layout,
+  pause,
+  pauseWait,
+  wallpaper,
+}
 
 extension SettingsRowDetails on SettingsRow {
   String get label => switch (this) {
@@ -14,6 +22,7 @@ extension SettingsRowDetails on SettingsRow {
     SettingsRow.layout => 'Layout',
     SettingsRow.pause => 'Pause',
     SettingsRow.pauseWait => 'Pause wait',
+    SettingsRow.wallpaper => 'Lock wallpaper',
   };
 }
 
@@ -25,10 +34,12 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.settings,
     required this.onEssentialsTap,
+    this.onWallpaperTap,
   });
 
   final RetroSettings settings;
   final VoidCallback onEssentialsTap;
+  final VoidCallback? onWallpaperTap;
 
   static const Key listKey = Key('settings-list');
   static Key rowKey(SettingsRow row) =>
@@ -67,6 +78,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         settings.update(
           () => settings.pauseWaitEnabled = !settings.pauseWaitEnabled,
         );
+      case SettingsRow.wallpaper:
+        widget.onWallpaperTap?.call();
     }
   }
 
@@ -79,6 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       SettingsRow.layout => settings.layout.label,
       SettingsRow.pause => settings.pauseEnabled ? 'On' : 'Off',
       SettingsRow.pauseWait => settings.pauseWaitEnabled ? 'On' : 'Off',
+      SettingsRow.wallpaper => '',
     };
   }
 
@@ -95,7 +109,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               LcdSelectableRow(
                 key: SettingsScreen.rowKey(row),
                 leading: '${row.index + 1}',
-                label: '${row.label}: ${_valueLabel(row)}',
+                label: row == SettingsRow.wallpaper
+                    ? row.label
+                    : '${row.label}: ${_valueLabel(row)}',
                 selected: _selected == row,
                 onTap: () => _onTap(row),
               ),

@@ -17,6 +17,7 @@ class MainActivity : FlutterActivity() {
     private var appChangeStreamHandler: AppChangeStreamHandler? = null
     private var launcherChannel: MethodChannel? = null
     private var settingsHandler: SettingsHandler? = null
+    private var wallpaperHandler: WallpaperHandler? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +49,10 @@ class MainActivity : FlutterActivity() {
         settingsHandler = settings
         MethodChannel(messenger, SETTINGS_CHANNEL).setMethodCallHandler(settings)
 
+        val wallpaper = WallpaperHandler(applicationContext)
+        wallpaperHandler = wallpaper
+        MethodChannel(messenger, WALLPAPER_CHANNEL).setMethodCallHandler(wallpaper)
+
         launcherChannel = MethodChannel(messenger, LAUNCHER_CHANNEL)
     }
 
@@ -68,6 +73,7 @@ class MainActivity : FlutterActivity() {
         launcherChannel?.setMethodCallHandler(null)
         launcherChannel = null
         settingsHandler = null
+        wallpaperHandler = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -108,5 +114,6 @@ class MainActivity : FlutterActivity() {
         private const val APP_CHANGES_CHANNEL = "retro_phone/apps/changes"
         private const val LAUNCHER_CHANNEL = "retro_phone/launcher"
         private const val SETTINGS_CHANNEL = "retro_phone/settings"
+        private const val WALLPAPER_CHANNEL = "retro_phone/wallpaper"
     }
 }

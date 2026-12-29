@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- SET_WALLPAPER: sets our generated pattern as the lock screen only (milestone 8). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER"/>
     <application
         android:label="RetroPhone"
         android:name="${applicationName}"
