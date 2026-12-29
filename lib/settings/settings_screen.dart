@@ -30,10 +30,10 @@ extension SettingsRowDetails on SettingsRow {
   };
 }
 
-/// RetroPhone's own settings. Tapping a row cycles its value (theme,
-/// text size, layout) or opens the essentials picker. The parent screen
-/// supplies the softkey bar.
-class SettingsScreen extends StatefulWidget {
+/// RetroPhone's own settings. Single tap activates a row immediately
+/// (cycling its value or opening its sub-screen) with a brief pressed
+/// highlight. The parent screen supplies the softkey bar.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.settings,
@@ -53,50 +53,32 @@ class SettingsScreen extends StatefulWidget {
   static Key rowKey(SettingsRow row) =>
       ValueKey<String>('settings-row-${row.name}');
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  SettingsRow? _selected;
-
-  void _onTap(SettingsRow row) {
-    if (_selected == row) {
-      _activate(row);
-      return;
-    }
-    setState(() => _selected = row);
-  }
-
   void _activate(SettingsRow row) {
     switch (row) {
       case SettingsRow.essentials:
-        widget.onEssentialsTap();
+        onEssentialsTap();
       case SettingsRow.theme:
-        widget.settings.cycleTheme();
+        settings.cycleTheme();
       case SettingsRow.textSize:
-        widget.settings.cycleTextSize();
+        settings.cycleTextSize();
       case SettingsRow.layout:
-        widget.settings.cycleLayout();
+        settings.cycleLayout();
       case SettingsRow.pause:
-        final settings = widget.settings;
         settings.update(() => settings.pauseEnabled = !settings.pauseEnabled);
       case SettingsRow.pauseWait:
-        final settings = widget.settings;
         settings.update(
           () => settings.pauseWaitEnabled = !settings.pauseWaitEnabled,
         );
       case SettingsRow.wallpaper:
-        widget.onWallpaperTap?.call();
+        onWallpaperTap?.call();
       case SettingsRow.volume:
-        widget.onVolumeTap?.call();
+        onVolumeTap?.call();
       case SettingsRow.notifications:
-        widget.onNotificationsTap?.call();
+        onNotificationsTap?.call();
     }
   }
 
   String _valueLabel(SettingsRow row) {
-    final settings = widget.settings;
     return switch (row) {
       SettingsRow.essentials => '${settings.essentialIds.length}',
       SettingsRow.theme => LcdThemeSpec.of(settings.themeId).label,
@@ -113,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: widget.settings,
+      animation: settings,
       builder: (context, _) {
         return ListView(
           key: SettingsScreen.listKey,
@@ -129,8 +111,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         row == SettingsRow.notifications
                     ? row.label
                     : '${row.label}: ${_valueLabel(row)}',
-                selected: _selected == row,
-                onTap: () => _onTap(row),
+                selected: false,
+                onTap: () => _activate(row),
               ),
           ],
         );

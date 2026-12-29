@@ -120,48 +120,158 @@ void main() {
     },
   );
 
-  testWidgets('home shows essentials in chosen order and launches on 2nd tap', (
+  testWidgets(
+    'home shows essentials in chosen order and launches on single tap',
+    (tester) async {
+      final settings = RetroSettings(store: MemorySettingsStore());
+      settings.essentialIds = [_maps.id, _calendar.id];
+      final catalog = await _pumpApp(tester, settings);
+
+      expect(find.byKey(HomeScreen.essentialsListKey), findsOneWidget);
+      expect(find.text('Maps'), findsOneWidget);
+      expect(find.text('Calendar'), findsOneWidget);
+      // List view has no numbers.
+      expect(find.text('1'), findsNothing);
+
+      final mapsTop = tester.getTopLeft(find.text('Maps')).dy;
+      final calendarTop = tester.getTopLeft(find.text('Calendar')).dy;
+      expect(mapsTop, lessThan(calendarTop));
+
+      await tester.tap(find.text('Maps'));
+      await tester.pump();
+      await tester.pump();
+      expect(catalog.launchedApps.map((app) => app.id), [_maps.id]);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('missing essential launch prunes safely without crashing', (
     tester,
   ) async {
-    final settings = RetroSettings(store: MemorySettingsStore());
-    settings.essentialIds = [_maps.id, _calendar.id];
-    final catalog = await _pumpApp(tester, settings);
+    final settings = RetroSettings(store: MemorySettingsStore())
+      ..essentialIds = [_maps.id];
+    final catalog = FakeAppCatalog(apps: const [_maps], launchResult: false);
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+    tester.binding.platformDispatcher.onMetricsChanged?.call();
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
 
-    expect(find.byKey(HomeScreen.essentialsListKey), findsOneWidget);
-    expect(find.text('Maps'), findsWidgets);
-    expect(find.text('Calendar'), findsWidgets);
-
-    final mapsTop = tester.getTopLeft(find.text('Maps')).dy;
-    final calendarTop = tester.getTopLeft(find.text('Calendar')).dy;
-    expect(mapsTop, lessThan(calendarTop));
+    await tester.pumpWidget(
+      RetroPhoneApp(
+        clock: FakeClock(DateTime(2026, 12, 29, 14, 5, 10)),
+        batterySource: FakeBatterySource(),
+        appCatalog: catalog,
+        homePressSource: FakeHomePressSource(),
+        fontLicenceSource: FakeFontLicenceSource(),
+        settings: settings,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
 
     await tester.tap(find.text('Maps'));
     await tester.pump();
-    expect(catalog.launchedApps, isEmpty);
-    await tester.tap(find.text('Maps'));
     await tester.pump();
-    await tester.pump();
-    expect(catalog.launchedApps.map((app) => app.id), [_maps.id]);
+
+    expect(tester.takeException(), isNull);
+    expect(settings.essentialIds, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'long press on Home essential allows move down, move up, remove',
+    (tester) async {
+      final settings = RetroSettings(store: MemorySettingsStore())
+        ..essentialIds = [_maps.id, _calendar.id];
+      await _pumpApp(tester, settings);
+
+      await tester.longPress(find.text('Maps'));
+      await tester.pump();
+      expect(find.byKey(const Key('essential-action-up')), findsNothing);
+      await tester.tap(find.byKey(const Key('essential-action-down')));
+      await tester.pump();
+      expect(settings.essentialIds, [_calendar.id, _maps.id]);
+
+      await tester.longPress(find.text('Maps'));
+      await tester.pump();
+      expect(find.byKey(const Key('essential-action-down')), findsNothing);
+      await tester.tap(find.byKey(const Key('essential-action-up')));
+      await tester.pump();
+      expect(settings.essentialIds, [_maps.id, _calendar.id]);
+
+      await tester.longPress(find.text('Maps'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('essential-action-remove')));
+      await tester.pump();
+      expect(settings.essentialIds, [_calendar.id]);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('grid layout is 4 columns with pixel icons at every text size', (
+    tester,
+  ) async {
+    for (final textSize in LcdTextSize.values) {
+      final settings = RetroSettings(store: MemorySettingsStore())
+        ..essentialIds = [_calendar.id, _maps.id]
+        ..layout = LcdLayout.grid
+        ..textSize = textSize;
+      await _pumpApp(tester, settings);
+
+      final grid = tester.widget<GridView>(
+        find.byKey(HomeScreen.essentialsGridKey),
+      );
+      final delegate =
+          grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+      expect(delegate.crossAxisCount, 4);
+      expect(find.byType(EssentialIcon), findsNWidgets(2));
+      expect(find.text('Calendar'), findsOneWidget);
+      expect(find.text('Maps'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('grid layout shows essentials as tiles with pixel icons', (
-    tester,
-  ) async {
-    final settings = RetroSettings(store: MemorySettingsStore());
-    settings
-      ..essentialIds = [_calendar.id]
-      ..layout = LcdLayout.grid;
-    await _pumpApp(tester, settings);
-
-    expect(find.byKey(HomeScreen.essentialsGridKey), findsOneWidget);
-    expect(find.byType(EssentialIcon), findsOneWidget);
-    expect(
-      find.byKey(ValueKey<String>('home-essential-icon-${_calendar.id}')),
-      findsOneWidget,
+  testWidgets('12 essentials scroll on Home list', (tester) async {
+    final apps = List.generate(
+      12,
+      (i) => AppEntry(
+        label: 'App ${i + 1}',
+        packageName: 'com.example.app$i',
+        activityName: '.Main',
+      ),
     );
-    expect(find.text('1 Calendar'), findsOneWidget);
+    final settings = RetroSettings(store: MemorySettingsStore())
+      ..essentialIds = apps.map((a) => a.id).toList();
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+    tester.binding.platformDispatcher.onMetricsChanged?.call();
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
+
+    await tester.pumpWidget(
+      RetroPhoneApp(
+        clock: FakeClock(DateTime(2026, 12, 29, 14, 5, 10)),
+        batterySource: FakeBatterySource(),
+        appCatalog: FakeAppCatalog(apps: apps),
+        homePressSource: FakeHomePressSource(),
+        fontLicenceSource: FakeFontLicenceSource(),
+        settings: settings,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final scrollable = find.descendant(
+      of: find.byKey(HomeScreen.essentialsListKey),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('App 12'),
+      200,
+      scrollable: scrollable,
+    );
+    expect(find.text('App 12'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -210,22 +320,15 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Settings'));
     await tester.pump();
-    await tester.tap(find.text('Settings'));
+
+    await tester.tap(find.byKey(SettingsScreen.rowKey(SettingsRow.theme)));
     await tester.pump();
-
-    Future<void> tapRowTwice(SettingsRow row) async {
-      final finder = find.byKey(SettingsScreen.rowKey(row));
-      await tester.tap(finder);
-      await tester.pump();
-      await tester.tap(finder);
-      await tester.pump();
-    }
-
-    await tapRowTwice(SettingsRow.theme);
     expect(settings.themeId, LcdThemeId.ember);
-    await tapRowTwice(SettingsRow.textSize);
+    await tester.tap(find.byKey(SettingsScreen.rowKey(SettingsRow.textSize)));
+    await tester.pump();
     expect(settings.textSize, LcdTextSize.large);
-    await tapRowTwice(SettingsRow.layout);
+    await tester.tap(find.byKey(SettingsScreen.rowKey(SettingsRow.layout)));
+    await tester.pump();
     expect(settings.layout, LcdLayout.grid);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -240,10 +343,6 @@ void main() {
     await tester.tap(find.text('Menu'));
     await tester.pump();
     await tester.tap(find.text('Settings'));
-    await tester.pump();
-    await tester.tap(find.text('Settings'));
-    await tester.pump();
-    await tester.tap(find.textContaining('Essentials'));
     await tester.pump();
     await tester.tap(find.textContaining('Essentials'));
     await tester.pump();

@@ -229,14 +229,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Settings'));
     await tester.pump();
-    await tester.tap(find.text('Settings'));
-    await tester.pump();
     expect(find.byType(SettingsScreen), findsOneWidget);
 
     final row = find.byKey(SettingsScreen.rowKey(SettingsRow.wallpaper));
     await tester.scrollUntilVisible(row, 100);
-    await tester.tap(row);
-    await tester.pump();
     await tester.tap(row);
     await tester.pump();
     expect(find.byType(WallpaperScreen), findsOneWidget);

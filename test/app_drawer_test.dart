@@ -90,10 +90,6 @@ Future<void> _openDrawer(WidgetTester tester) async {
   }
   expect(find.byType(MainMenu), findsOneWidget);
   await tester.tap(find.text('Apps'));
-  await tester.pump();
-  if (find.byType(AppDrawer).evaluate().isEmpty) {
-    await tester.tap(find.text('Select'));
-  }
   await _flushAsync(tester);
   expect(find.byType(AppDrawer), findsOneWidget);
 }
@@ -1007,8 +1003,6 @@ void main() {
       await tester.tap(find.text('Back'));
       await _flushAsync(tester);
       expect(find.byType(MainMenu), findsOneWidget);
-      await tester.tap(find.text('About'));
-      await tester.pump();
       await tester.tap(find.text('About'));
       await _flushAsync(tester);
       expect(find.byType(AboutScreen), findsOneWidget);

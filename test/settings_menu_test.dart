@@ -58,9 +58,6 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Settings'));
     await tester.pump();
-    expect(find.byType(SettingsScreen), findsNothing);
-    await tester.tap(find.text('Settings'));
-    await tester.pump();
     expect(find.byType(SettingsScreen), findsOneWidget);
 
     await tester.tap(find.text('Back'));

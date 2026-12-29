@@ -53,40 +53,43 @@ class _LcdSelectableRowState extends State<LcdSelectableRow> {
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        onTap: widget.onTap,
-        onLongPress: widget.onLongPress,
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 48),
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: background,
-            border: Border(bottom: BorderSide(color: colors.ink, width: 1)),
-          ),
-          child: Row(
-            children: [
-              if (number != null) ...[
-                SizedBox(
-                  width: 28,
-                  child: Text(number, maxLines: 1, style: textStyle),
+      child: Listener(
+        onPointerDown: (_) => _setPressed(true),
+        onPointerUp: (_) => _setPressed(false),
+        onPointerCancel: (_) => _setPressed(false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapCancel: () => _setPressed(false),
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: background,
+              border: Border(bottom: BorderSide(color: colors.ink, width: 1)),
+            ),
+            child: Row(
+              children: [
+                if (number != null) ...[
+                  SizedBox(
+                    width: 28,
+                    child: Text(number, maxLines: 1, style: textStyle),
+                  ),
+                ],
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: textStyle,
+                  ),
                 ),
               ],
-              Expanded(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: textStyle,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

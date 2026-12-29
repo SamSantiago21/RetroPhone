@@ -244,13 +244,9 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Settings'));
     await tester.pump();
-    await tester.tap(find.text('Settings'));
-    await tester.pump();
 
     final row = find.byKey(SettingsScreen.rowKey(SettingsRow.notifications));
     await tester.scrollUntilVisible(row, 100);
-    await tester.tap(row);
-    await tester.pump();
     await tester.tap(row);
     await tester.pump();
     await tester.pump();

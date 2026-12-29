@@ -45,8 +45,6 @@ Future<void> _openDrawer(WidgetTester tester) async {
   await tester.pump();
   await tester.tap(find.text('Apps'));
   await tester.pump();
-  await tester.tap(find.text('Apps'));
-  await tester.pump();
   await tester.pump();
   await tester.pump();
 }

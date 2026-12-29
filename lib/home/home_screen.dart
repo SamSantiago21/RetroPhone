@@ -36,6 +36,7 @@ import 'essential_icon.dart';
 
 enum _HomeView {
   clock,
+  essentialActions,
   menu,
   apps,
   options,
@@ -98,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<AppEntry> _homeApps = const [];
   bool _homeAppsLoading = false;
   bool _homeAppsLoadAttempted = false;
-  String? _selectedEssentialId;
+  AppEntry? _essentialActionApp;
   bool _launchingEssential = false;
   AppEntry? _pendingPauseApp;
   String _pauseCode = '';
@@ -159,11 +160,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _onEssentialTap(AppEntry app) {
     if (_launchingEssential) return;
-    if (_selectedEssentialId == app.id) {
-      unawaited(_launchEssential(app));
-      return;
+    unawaited(_launchEssential(app));
+  }
+
+  void _openEssentialActions(AppEntry app) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _essentialActionApp = app;
+      _view = _HomeView.essentialActions;
+    });
+  }
+
+  void _removeActionEssential() {
+    final app = _essentialActionApp;
+    if (app != null) {
+      _settings.removeEssential(app.id);
     }
-    setState(() => _selectedEssentialId = app.id);
+    setState(() {
+      _essentialActionApp = null;
+      _view = _HomeView.clock;
+    });
+  }
+
+  void _moveActionEssential(int delta) {
+    final app = _essentialActionApp;
+    if (app != null) {
+      final index = _settings.essentialIds.indexOf(app.id);
+      if (index != -1) {
+        _settings.moveEssential(index, index + delta);
+      }
+    }
+    setState(() {
+      _essentialActionApp = null;
+      _view = _HomeView.clock;
+    });
   }
 
   Future<void> _launchEssential(AppEntry app) async {
@@ -179,6 +209,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _launchingEssential = false;
     if (!mounted) return;
     if (!launched) {
+      _settings.removeEssential(app.id);
       await _loadHomeApps();
     }
   }
@@ -315,13 +346,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     FocusManager.instance.primaryFocus?.unfocus();
     if (_view == _HomeView.clock &&
         _selectedMenuItem == null &&
-        _selectedEssentialId == null) {
+        _essentialActionApp == null) {
       return;
     }
     setState(() {
       _view = _HomeView.clock;
       _selectedMenuItem = null;
-      _selectedEssentialId = null;
+      _essentialActionApp = null;
       _optionsApp = null;
     });
   }
@@ -330,6 +361,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     switch (_view) {
       case _HomeView.clock:
         break;
+      case _HomeView.essentialActions:
+        _goHome();
       case _HomeView.menu:
         _goHome();
       case _HomeView.apps:
@@ -381,18 +414,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _onMenuItemTap(MainMenuItem item) {
-    if (_selectedMenuItem == item) {
-      unawaited(_activateMenuItem(item));
-      return;
-    }
-    setState(() => _selectedMenuItem = item);
-  }
-
-  void _activateSelectedMenuItem() {
-    final item = _selectedMenuItem;
-    if (_view != _HomeView.menu || item == null) {
-      return;
-    }
     unawaited(_activateMenuItem(item));
   }
 
@@ -546,16 +567,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
         return ListView.builder(
           key: HomeScreen.essentialsListKey,
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.symmetric(vertical: 8),
           itemCount: apps.length,
           itemBuilder: (context, index) {
             final app = apps[index];
-            return LcdSelectableRow(
+            return _HomeEssentialListRow(
               key: ValueKey<String>('home-essential-${app.id}'),
-              leading: '${index + 1}',
               label: _settings.displayLabel(app),
-              selected: _selectedEssentialId == app.id,
               onTap: () => _onEssentialTap(app),
+              onLongPress: () => _openEssentialActions(app),
             );
           },
         );
@@ -564,64 +584,61 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildEssentialsGrid(BuildContext context, List<AppEntry> apps) {
-    final colors = LcdTheme.of(context);
     return GridView.builder(
       key: HomeScreen.essentialsGridKey,
       padding: const EdgeInsets.all(8),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisExtent: 64,
+        crossAxisCount: 4,
+        mainAxisExtent: 76,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
       itemCount: apps.length,
       itemBuilder: (context, index) {
         final app = apps[index];
-        final selected = _selectedEssentialId == app.id;
-        final semanticLabel = '${index + 1} ${_settings.displayLabel(app)}';
-        return Semantics(
-          container: true,
-          button: true,
-          selected: selected,
-          label: semanticLabel,
+        final label = _settings.displayLabel(app);
+        return _HomeEssentialGridTile(
+          key: ValueKey<String>('home-essential-${app.id}'),
+          appId: app.id,
+          label: label,
           onTap: () => _onEssentialTap(app),
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _onEssentialTap(app),
-            child: Container(
-              decoration: BoxDecoration(
-                color: selected ? colors.ink : colors.glass,
-                border: Border.all(color: colors.ink, width: 2),
-              ),
-              padding: const EdgeInsets.all(8),
-              alignment: Alignment.centerLeft,
-              child: Row(
-                children: [
-                  EssentialIcon(
-                    key: ValueKey<String>('home-essential-icon-${app.id}'),
-                    seed: app.id,
-                    color: selected ? colors.glass : colors.ink,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      semanticLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: LcdTheme.style(
-                        context,
-                        LcdTypography.appList,
-                      ).copyWith(color: selected ? colors.glass : colors.ink),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          onLongPress: () => _openEssentialActions(app),
         );
       },
+    );
+  }
+
+  Widget _buildEssentialActions(BuildContext context) {
+    final app = _essentialActionApp;
+    if (app == null) return const SizedBox.shrink();
+    final index = _settings.essentialIds.indexOf(app.id);
+    final canMoveUp = index > 0;
+    final canMoveDown = index >= 0 && index < _settings.essentialIds.length - 1;
+    return ListView(
+      key: const Key('essential-actions-list'),
+      padding: EdgeInsets.zero,
+      children: [
+        if (canMoveUp)
+          LcdSelectableRow(
+            key: const Key('essential-action-up'),
+            label: 'Move up',
+            selected: false,
+            onTap: () => _moveActionEssential(-1),
+          ),
+        if (canMoveDown)
+          LcdSelectableRow(
+            key: const Key('essential-action-down'),
+            label: 'Move down',
+            selected: false,
+            onTap: () => _moveActionEssential(1),
+          ),
+        LcdSelectableRow(
+          key: const Key('essential-action-remove'),
+          label: 'Remove',
+          selected: false,
+          onTap: _removeActionEssential,
+        ),
+      ],
     );
   }
 
@@ -687,13 +704,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
           ),
         );
+      case _HomeView.essentialActions:
+        final actionApp = _essentialActionApp;
+        return LcdScreen(
+          title: actionApp == null
+              ? 'ESSENTIAL'
+              : _settings.displayLabel(actionApp).toUpperCase(),
+          statusTime: statusTime,
+          batteryLevel: _batteryLevel,
+          rightLabel: 'Back',
+          onRightPressed: _goBack,
+          child: _buildEssentialActions(context),
+        );
       case _HomeView.menu:
         return LcdScreen(
           title: 'MENU',
           statusTime: statusTime,
           batteryLevel: _batteryLevel,
-          leftLabel: 'Select',
-          onLeftPressed: _activateSelectedMenuItem,
           rightLabel: 'Back',
           onRightPressed: _goBack,
           child: MainMenu(
@@ -851,4 +878,152 @@ int _clampPercentage(int value) {
     return 100;
   }
   return value;
+}
+
+class _HomeEssentialListRow extends StatefulWidget {
+  const _HomeEssentialListRow({
+    super.key,
+    required this.label,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  State<_HomeEssentialListRow> createState() => _HomeEssentialListRowState();
+}
+
+class _HomeEssentialListRowState extends State<_HomeEssentialListRow> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LcdTheme.of(context);
+    final background = _pressed ? colors.ink : colors.glass;
+    final foreground = _pressed ? colors.glass : colors.ink;
+    return Semantics(
+      container: true,
+      button: true,
+      label: widget.label,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      excludeSemantics: true,
+      child: Listener(
+        onPointerDown: (_) => _setPressed(true),
+        onPointerUp: (_) => _setPressed(false),
+        onPointerCancel: (_) => _setPressed(false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapCancel: () => _setPressed(false),
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 48),
+            color: background,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Text(
+              widget.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: LcdTheme.style(
+                context,
+                LcdTypography.appList.copyWith(fontSize: 18),
+              ).copyWith(color: foreground),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeEssentialGridTile extends StatefulWidget {
+  const _HomeEssentialGridTile({
+    super.key,
+    required this.appId,
+    required this.label,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final String appId;
+  final String label;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  State<_HomeEssentialGridTile> createState() => _HomeEssentialGridTileState();
+}
+
+class _HomeEssentialGridTileState extends State<_HomeEssentialGridTile> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LcdTheme.of(context);
+    final background = _pressed ? colors.ink : colors.glass;
+    final foreground = _pressed ? colors.glass : colors.ink;
+    return Semantics(
+      container: true,
+      button: true,
+      label: widget.label,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      excludeSemantics: true,
+      child: Listener(
+        onPointerDown: (_) => _setPressed(true),
+        onPointerUp: (_) => _setPressed(false),
+        onPointerCancel: (_) => _setPressed(false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapCancel: () => _setPressed(false),
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          child: Container(
+            color: background,
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                EssentialIcon(
+                  key: ValueKey<String>('home-essential-icon-${widget.appId}'),
+                  seed: widget.appId,
+                  color: foreground,
+                  size: 28,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  widget.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: LcdTheme.style(
+                    context,
+                    LcdTypography.aboutLabel.copyWith(fontSize: 10),
+                  ).copyWith(color: foreground),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

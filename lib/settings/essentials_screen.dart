@@ -136,44 +136,47 @@ class _EssentialPickerRowState extends State<_EssentialPickerRow> {
       label: widget.label,
       onTap: widget.onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        onTap: widget.onTap,
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: background,
-            border: Border(bottom: BorderSide(color: colors.ink, width: 1)),
-          ),
-          child: Row(
-            children: [
-              CustomPaint(
-                key: EssentialsScreen.checkboxKey(widget.appId),
-                size: const Size.square(18),
-                painter: _PixelCheckboxPainter(
-                  checked: widget.checked,
-                  color: foreground,
+      child: Listener(
+        onPointerDown: (_) => _setPressed(true),
+        onPointerUp: (_) => _setPressed(false),
+        onPointerCancel: (_) => _setPressed(false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapCancel: () => _setPressed(false),
+          onTap: widget.onTap,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: background,
+              border: Border(bottom: BorderSide(color: colors.ink, width: 1)),
+            ),
+            child: Row(
+              children: [
+                CustomPaint(
+                  key: EssentialsScreen.checkboxKey(widget.appId),
+                  size: const Size.square(18),
+                  painter: _PixelCheckboxPainter(
+                    checked: widget.checked,
+                    color: foreground,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: LcdTheme.style(
-                    context,
-                    LcdTypography.appList,
-                  ).copyWith(color: foreground),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: LcdTheme.style(
+                      context,
+                      LcdTypography.appList,
+                    ).copyWith(color: foreground),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

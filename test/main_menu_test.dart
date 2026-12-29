@@ -75,7 +75,7 @@ Color _rowBackground(WidgetTester tester, MainMenuItem item) {
 
 void main() {
   testWidgets(
-    'clock Menu opens a numbered menu with Select and Back softkeys',
+    'clock Menu opens a numbered menu with Back softkey and single-tap items',
     (tester) async {
       final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
       final battery = FakeBatterySource();
@@ -103,30 +103,10 @@ void main() {
       }
 
       final menuBar = tester.widget<SoftKeyBar>(find.byType(SoftKeyBar));
-      expect(menuBar.leftLabel, 'Select');
+      expect(menuBar.leftLabel, isNull);
       expect(menuBar.rightLabel, 'Back');
 
-      final rows = [
-        for (final item in MainMenuItem.values)
-          tester.getRect(find.byKey(MainMenu.itemKey(item))),
-      ];
-      for (var index = 1; index < rows.length; index++) {
-        expect(rows[index].top, greaterThan(rows[index - 1].bottom - 1));
-      }
-
-      await tester.tap(find.text('Select'));
-      await _flushAsync(tester);
-      expect(find.byType(MainMenu), findsOneWidget);
-      expect(find.byType(AppDrawer), findsNothing);
-      expect(find.byType(AboutScreen), findsNothing);
-      expect(catalog.openSettingsCount, 0);
-
       await tester.tap(find.text('Apps'));
-      await tester.pump();
-      expect(find.byType(AppDrawer), findsNothing);
-      expect(_row(tester, MainMenuItem.apps).selected, isTrue);
-
-      await tester.tap(find.text('Select'));
       await _flushAsync(tester);
       expect(find.byType(AppDrawer), findsOneWidget);
 
@@ -134,73 +114,37 @@ void main() {
     },
   );
 
-  testWidgets(
-    'highlight inverts the two LCD colours and only one row is highlighted',
-    (tester) async {
-      final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
-      final battery = FakeBatterySource();
-      final catalog = FakeAppCatalog();
-      final homePress = FakeHomePressSource();
-      await _pumpApp(
-        tester,
-        clock: clock,
-        battery: battery,
-        catalog: catalog,
-        homePress: homePress,
-      );
+  testWidgets('pressing a menu row briefly inverts the LCD colours', (
+    tester,
+  ) async {
+    final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
+    final battery = FakeBatterySource();
+    final catalog = FakeAppCatalog();
+    final homePress = FakeHomePressSource();
+    await _pumpApp(
+      tester,
+      clock: clock,
+      battery: battery,
+      catalog: catalog,
+      homePress: homePress,
+    );
 
-      await _openMenu(tester);
+    await _openMenu(tester);
+    expect(_rowBackground(tester, MainMenuItem.apps), LcdPalette.glass);
 
-      expect(_rowBackground(tester, MainMenuItem.apps), LcdPalette.glass);
-      expect(
-        tester.widget<Text>(find.text('Apps')).style?.color,
-        LcdPalette.ink,
-      );
-      expect(tester.widget<Text>(find.text('1')).style?.color, LcdPalette.ink);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(MainMenu.itemKey(MainMenuItem.apps))),
+    );
+    await tester.pump();
+    expect(_rowBackground(tester, MainMenuItem.apps), LcdPalette.ink);
+    await gesture.cancel();
+    await tester.pump();
+    expect(_rowBackground(tester, MainMenuItem.apps), LcdPalette.glass);
 
-      await tester.tap(find.text('Apps'));
-      await tester.pump();
+    await _disposeApp(tester);
+  });
 
-      expect(_rowBackground(tester, MainMenuItem.apps), LcdPalette.ink);
-      expect(
-        tester.widget<Text>(find.text('Apps')).style?.color,
-        LcdPalette.glass,
-      );
-      expect(
-        tester.widget<Text>(find.text('1')).style?.color,
-        LcdPalette.glass,
-      );
-      expect(_rowBackground(tester, MainMenuItem.about), LcdPalette.glass);
-      expect(
-        tester.widget<Text>(find.text('About')).style?.color,
-        LcdPalette.ink,
-      );
-      expect(MainMenuItem.values.where((item) => _row(tester, item).selected), [
-        MainMenuItem.apps,
-      ]);
-
-      await tester.tap(find.text('About'));
-      await tester.pump();
-
-      expect(_rowBackground(tester, MainMenuItem.apps), LcdPalette.glass);
-      expect(
-        tester.widget<Text>(find.text('Apps')).style?.color,
-        LcdPalette.ink,
-      );
-      expect(_rowBackground(tester, MainMenuItem.about), LcdPalette.ink);
-      expect(
-        tester.widget<Text>(find.text('About')).style?.color,
-        LcdPalette.glass,
-      );
-      expect(MainMenuItem.values.where((item) => _row(tester, item).selected), [
-        MainMenuItem.about,
-      ]);
-
-      await _disposeApp(tester);
-    },
-  );
-
-  testWidgets('tapping the highlighted row or Select activates the row', (
+  testWidgets('single tap opens Apps and About; Back returns one level', (
     tester,
   ) async {
     final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
@@ -218,175 +162,109 @@ void main() {
     );
 
     await _openMenu(tester);
-
-    await tester.tap(find.text('Apps'));
-    await tester.pump();
-    expect(find.byType(AppDrawer), findsNothing);
-    expect(_row(tester, MainMenuItem.apps).selected, isTrue);
-
     await tester.tap(find.text('Apps'));
     await _flushAsync(tester);
     expect(find.byType(AppDrawer), findsOneWidget);
 
     await tester.tap(find.text('Back'));
     await _flushAsync(tester);
-    expect(find.byType(AppDrawer), findsNothing);
     expect(find.byType(MainMenu), findsOneWidget);
     expect(_row(tester, MainMenuItem.apps).selected, isTrue);
 
-    await tester.tap(find.text('Select'));
-    await _flushAsync(tester);
-    expect(find.byType(AppDrawer), findsOneWidget);
-
-    await tester.tap(find.text('Back'));
-    await _flushAsync(tester);
     await tester.tap(find.text('About'));
-    await tester.pump();
-    expect(find.byType(AboutScreen), findsNothing);
-    expect(_row(tester, MainMenuItem.about).selected, isTrue);
-    expect(licence.loadCount, 0);
-
-    await tester.tap(find.text('Select'));
     await _flushAsync(tester);
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(licence.loadCount, 1);
 
+    await tester.tap(find.text('Back'));
+    await _flushAsync(tester);
+    expect(find.byType(MainMenu), findsOneWidget);
+    expect(_row(tester, MainMenuItem.about).selected, isTrue);
+
     await _disposeApp(tester);
   });
 
-  testWidgets(
-    'Phone settings calls openSettings; success returns to clock and failure stays highlighted',
-    (tester) async {
-      final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
-      final battery = FakeBatterySource();
-      final catalog = FakeAppCatalog()..holdSettings = true;
-      final homePress = FakeHomePressSource();
-      await _pumpApp(
-        tester,
-        clock: clock,
-        battery: battery,
-        catalog: catalog,
-        homePress: homePress,
-      );
+  testWidgets('Phone settings calls openSettings and returns home on success', (
+    tester,
+  ) async {
+    final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
+    final battery = FakeBatterySource();
+    final catalog = FakeAppCatalog()..holdSettings = true;
+    final homePress = FakeHomePressSource();
+    await _pumpApp(
+      tester,
+      clock: clock,
+      battery: battery,
+      catalog: catalog,
+      homePress: homePress,
+    );
 
-      await _openMenu(tester);
+    await _openMenu(tester);
+    await tester.tap(find.text('Phone settings'));
+    await _flushAsync(tester);
+    expect(catalog.openSettingsCount, 1);
+    expect(find.byType(MainMenu), findsOneWidget);
 
-      await tester.tap(find.text('Phone settings'));
-      await tester.pump();
-      expect(catalog.openSettingsCount, 0);
-      expect(_row(tester, MainMenuItem.phoneSettings).selected, isTrue);
+    catalog.completeNextSettings(true);
+    await _flushAsync(tester);
+    expect(find.byType(MainMenu), findsNothing);
+    expect(find.text('Menu'), findsOneWidget);
 
-      await tester.tap(find.text('Select'));
-      await _flushAsync(tester);
-      expect(catalog.openSettingsCount, 1);
-      expect(catalog.pendingSettingsCount, 1);
-      expect(find.byType(MainMenu), findsOneWidget);
-      expect(_row(tester, MainMenuItem.phoneSettings).selected, isTrue);
+    await _openMenu(tester);
+    await tester.tap(find.text('Phone settings'));
+    await _flushAsync(tester);
+    catalog.completeNextSettings(false);
+    await _flushAsync(tester);
+    expect(find.byType(MainMenu), findsOneWidget);
 
-      await tester.tap(find.text('Select'));
-      await _flushAsync(tester);
-      expect(catalog.openSettingsCount, 1);
+    catalog
+      ..holdSettings = false
+      ..settingsError = StateError('settings failed');
+    await tester.tap(find.text('Phone settings'));
+    await _flushAsync(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(MainMenu), findsOneWidget);
 
-      catalog.completeNextSettings(true);
-      await _flushAsync(tester);
+    await _disposeApp(tester);
+  });
 
-      expect(find.byType(MainMenu), findsNothing);
-      expect(find.text('14:05'), findsWidgets);
-      expect(find.text('Menu'), findsOneWidget);
+  testWidgets('system Back goes up one level; Home returns to clock', (
+    tester,
+  ) async {
+    final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
+    final battery = FakeBatterySource();
+    final catalog = FakeAppCatalog();
+    final homePress = FakeHomePressSource();
+    await _pumpApp(
+      tester,
+      clock: clock,
+      battery: battery,
+      catalog: catalog,
+      homePress: homePress,
+    );
 
-      await _openMenu(tester);
-      expect(
-        MainMenuItem.values.where((item) => _row(tester, item).selected),
-        isEmpty,
-      );
+    await _openMenu(tester);
+    await tester.tap(find.text('About'));
+    await _flushAsync(tester);
+    expect(find.byType(AboutScreen), findsOneWidget);
 
-      await tester.tap(find.text('Phone settings'));
-      await tester.pump();
-      await tester.tap(find.text('Phone settings'));
-      await _flushAsync(tester);
-      expect(catalog.openSettingsCount, 2);
-      expect(catalog.pendingSettingsCount, 1);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await _flushAsync(tester);
+    expect(find.byType(MainMenu), findsOneWidget);
 
-      catalog.completeNextSettings(false);
-      await _flushAsync(tester);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await _flushAsync(tester);
+    expect(find.byType(MainMenu), findsNothing);
+    expect(find.text('Menu'), findsOneWidget);
 
-      expect(find.byType(MainMenu), findsOneWidget);
-      expect(_row(tester, MainMenuItem.phoneSettings).selected, isTrue);
-      expect(find.text('14:05'), findsOneWidget);
+    await _openMenu(tester);
+    await tester.tap(find.text('About'));
+    await _flushAsync(tester);
+    homePress.pressHome();
+    await tester.pump();
+    expect(find.byType(AboutScreen), findsNothing);
+    expect(find.text('Menu'), findsOneWidget);
 
-      catalog
-        ..holdSettings = false
-        ..settingsError = StateError('settings failed');
-      await tester.tap(find.text('Select'));
-      await _flushAsync(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(catalog.openSettingsCount, 3);
-      expect(find.byType(MainMenu), findsOneWidget);
-      expect(_row(tester, MainMenuItem.phoneSettings).selected, isTrue);
-
-      await _disposeApp(tester);
-    },
-  );
-
-  testWidgets(
-    'Back moves up exactly one level and restores the parent highlight; Home returns to clock',
-    (tester) async {
-      final clock = FakeClock(DateTime(2026, 12, 29, 14, 5, 10));
-      final battery = FakeBatterySource();
-      final catalog = FakeAppCatalog();
-      final homePress = FakeHomePressSource();
-      await _pumpApp(
-        tester,
-        clock: clock,
-        battery: battery,
-        catalog: catalog,
-        homePress: homePress,
-      );
-
-      await _openMenu(tester);
-      await tester.tap(find.text('About'));
-      await tester.pump();
-      expect(find.byType(AboutScreen), findsNothing);
-      await tester.tap(find.text('About'));
-      await _flushAsync(tester);
-      expect(find.byType(AboutScreen), findsOneWidget);
-      expect(find.byType(MainMenu), findsNothing);
-
-      await tester.tap(find.text('Back'));
-      await _flushAsync(tester);
-      expect(find.byType(AboutScreen), findsNothing);
-      expect(find.byType(MainMenu), findsOneWidget);
-      expect(_row(tester, MainMenuItem.about).selected, isTrue);
-      expect(find.text('14:05'), findsOneWidget);
-
-      expect(await tester.binding.handlePopRoute(), isTrue);
-      await _flushAsync(tester);
-      expect(find.byType(MainMenu), findsNothing);
-      expect(find.text('14:05'), findsWidgets);
-      expect(find.text('Menu'), findsOneWidget);
-
-      await _openMenu(tester);
-      await tester.tap(find.text('About'));
-      await tester.pump();
-      await tester.tap(find.text('About'));
-      await _flushAsync(tester);
-      expect(find.byType(AboutScreen), findsOneWidget);
-
-      homePress.pressHome();
-      await tester.pump();
-      expect(find.byType(AboutScreen), findsNothing);
-      expect(find.text('14:05'), findsWidgets);
-
-      await _openMenu(tester);
-      await tester.tap(find.text('Phone settings'));
-      await tester.pump();
-      homePress.pressHome();
-      await tester.pump();
-      expect(find.byType(MainMenu), findsNothing);
-      expect(find.text('14:05'), findsWidgets);
-
-      await _disposeApp(tester);
-    },
-  );
+    await _disposeApp(tester);
+  });
 }
