@@ -80,17 +80,45 @@ void main() {
     expect(second.essentialIds, [_maps.id, _calendar.id]);
   });
 
-  test('essential toggle respects the six-app maximum and order', () {
-    final settings = RetroSettings(store: MemorySettingsStore());
-    for (var i = 0; i < 8; i++) {
-      settings.toggleEssential('pkg$i/.Main');
-    }
-    expect(settings.essentialIds, hasLength(6));
-    settings.toggleEssential('pkg0/.Main');
-    expect(settings.essentialIds.first, 'pkg1/.Main');
-    settings.toggleEssential('pkg0/.Main');
-    expect(settings.essentialIds.last, 'pkg0/.Main');
-  });
+  test(
+    'essentials storage is ordered, deduplicated, unbounded, and movable',
+    () async {
+      final store = MemorySettingsStore();
+      final settings = RetroSettings(store: store);
+      for (var i = 0; i < 12; i++) {
+        settings.addEssential('pkg$i/.Main');
+      }
+      settings.addEssential('pkg0/.Main'); // duplicate ignored
+      expect(settings.getEssentials(), hasLength(12));
+      expect(settings.essentialIds.first, 'pkg0/.Main');
+      expect(settings.essentialIds.last, 'pkg11/.Main');
+
+      settings.moveEssential(0, 2);
+      expect(settings.essentialIds.take(3).toList(), [
+        'pkg1/.Main',
+        'pkg2/.Main',
+        'pkg0/.Main',
+      ]);
+
+      settings.removeEssential('pkg2/.Main');
+      expect(settings.getEssentials(), hasLength(11));
+      expect(settings.isEssential('pkg2/.Main'), isFalse);
+
+      settings.toggleEssential('pkg0/.Main');
+      expect(settings.isEssential('pkg0/.Main'), isFalse);
+      settings.toggleEssential('pkg0/.Main');
+      expect(settings.essentialIds.last, 'pkg0/.Main');
+
+      await settings.save();
+      final reloaded = RetroSettings(store: store);
+      await reloaded.load();
+      expect(reloaded.getEssentials(), settings.getEssentials());
+
+      final changed = reloaded.pruneEssentials({'pkg1/.Main', 'pkg0/.Main'});
+      expect(changed, isTrue);
+      expect(reloaded.getEssentials(), ['pkg1/.Main', 'pkg0/.Main']);
+    },
+  );
 
   testWidgets('home shows essentials in chosen order and launches on 2nd tap', (
     tester,

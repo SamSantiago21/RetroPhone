@@ -59,7 +59,7 @@ final class RetroSettings extends ChangeNotifier {
   LcdTextSize textSize = LcdTextSize.standard;
   LcdLayout layout = LcdLayout.list;
 
-  /// Ordered essential app ids shown on Home (at most six meaningful).
+  /// Ordered essential app ids shown on Home (no fixed cap; Home scrolls).
   List<String> essentialIds = const [];
 
   /// App ids hidden from the app list (still reachable via search).
@@ -109,7 +109,12 @@ final class RetroSettings extends ChangeNotifier {
     );
     final essentials = decoded['essentials'];
     if (essentials is List) {
-      essentialIds = List.unmodifiable(essentials.whereType<String>().take(6));
+      final seen = <String>{};
+      essentialIds = List.unmodifiable(
+        essentials.whereType<String>().where(
+          (id) => id.isNotEmpty && seen.add(id),
+        ),
+      );
     }
     final hidden = decoded['hidden'];
     if (hidden is List) {
@@ -185,18 +190,49 @@ final class RetroSettings extends ChangeNotifier {
     layout = layout == LcdLayout.list ? LcdLayout.grid : LcdLayout.list;
   });
 
+  List<String> getEssentials() => essentialIds;
+
   bool isEssential(String id) => essentialIds.contains(id);
 
-  /// Adds [id] as the last essential (max six) or removes it if present.
+  /// Appends [id] to essentials if not already present (no duplicates, no cap).
+  void addEssential(String id) {
+    if (id.isEmpty || essentialIds.contains(id)) return;
+    update(() => essentialIds = List.unmodifiable([...essentialIds, id]));
+  }
+
+  /// Removes [id] from essentials if present.
+  void removeEssential(String id) {
+    if (!essentialIds.contains(id)) return;
+    update(() {
+      essentialIds = List.unmodifiable(essentialIds.where((e) => e != id));
+    });
+  }
+
+  /// Moves the essential at [from] to [to] within bounds.
+  void moveEssential(int from, int to) {
+    if (from == to ||
+        from < 0 ||
+        to < 0 ||
+        from >= essentialIds.length ||
+        to >= essentialIds.length) {
+      return;
+    }
+    update(() {
+      final next = [...essentialIds];
+      final item = next.removeAt(from);
+      next.insert(to, item);
+      essentialIds = List.unmodifiable(next);
+    });
+  }
+
+  /// Adds [id] as the last essential or removes it if present.
   /// Order is the order apps were chosen; re-adding moves to the end.
   void toggleEssential(String id) {
-    update(() {
-      if (essentialIds.contains(id)) {
-        essentialIds = List.unmodifiable(essentialIds.where((e) => e != id));
-      } else if (essentialIds.length < 6) {
-        essentialIds = List.unmodifiable([...essentialIds, id]);
-      }
-    });
+    if (essentialIds.contains(id)) {
+      removeEssential(id);
+    } else {
+      addEssential(id);
+    }
   }
 
   /// Records one pause-gated open of [id] for today ([day] is a

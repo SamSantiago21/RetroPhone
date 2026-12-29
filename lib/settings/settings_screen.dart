@@ -98,7 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _valueLabel(SettingsRow row) {
     final settings = widget.settings;
     return switch (row) {
-      SettingsRow.essentials => '${settings.essentialIds.length}/6',
+      SettingsRow.essentials => '${settings.essentialIds.length}',
       SettingsRow.theme => LcdThemeSpec.of(settings.themeId).label,
       SettingsRow.textSize => settings.textSize.label,
       SettingsRow.layout => settings.layout.label,
