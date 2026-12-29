@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,8 @@ import '../clock/clock.dart';
 import '../clock/clock_display.dart';
 import '../clock/clock_format.dart';
 import '../menu/main_menu.dart';
+import '../pause/pause_gate.dart';
+import '../pause/pause_screen.dart';
 import '../settings/essentials_screen.dart';
 import '../settings/retro_settings.dart';
 import '../settings/settings_screen.dart';
@@ -22,7 +25,7 @@ import '../theme/lcd_themes.dart';
 import '../widgets/lcd_screen.dart';
 import '../widgets/lcd_selectable_row.dart';
 
-enum _HomeView { clock, menu, apps, settings, essentials, about }
+enum _HomeView { clock, menu, apps, settings, essentials, pause, about }
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -33,6 +36,7 @@ class HomeScreen extends StatefulWidget {
     required this.homePressSource,
     required this.fontLicenceSource,
     this.settings,
+    this.pauseRandom,
   });
 
   final Clock clock;
@@ -41,6 +45,7 @@ class HomeScreen extends StatefulWidget {
   final HomePressSource homePressSource;
   final FontLicenceSource fontLicenceSource;
   final RetroSettings? settings;
+  final Random? pauseRandom;
 
   static const Key screenKey = Key('lcd-screen');
   static const Key essentialsListKey = Key('home-essentials');
@@ -64,10 +69,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<AppEntry> _homeApps = const [];
   String? _selectedEssentialId;
   bool _launchingEssential = false;
+  AppEntry? _pendingPauseApp;
+  String _pauseCode = '';
+  Duration _pauseWait = Duration.zero;
+  bool _pausePassedHandled = false;
+  late final Random _pauseRandom;
 
   @override
   void initState() {
     super.initState();
+    _pauseRandom = widget.pauseRandom ?? Random();
     WidgetsBinding.instance.addObserver(this);
     _homePressSubscription = widget.homePressSource.presses.listen(
       (_) => _goHome(),
@@ -163,6 +174,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _requestPause(AppEntry app) {
+    final settings = _settings;
+    final count = settings.recordPauseOpen(
+      app.id,
+      pauseDayKey(widget.clock.now()),
+    );
+    setState(() {
+      _pendingPauseApp = app;
+      _pauseCode = generatePauseCode(_pauseRandom);
+      _pauseWait = pauseWaitForCount(
+        count,
+        waitEnabled: settings.pauseWaitEnabled,
+      );
+      _pausePassedHandled = false;
+      _view = _HomeView.pause;
+    });
+  }
+
+  Future<void> _onPausePassed() async {
+    if (_pausePassedHandled) return;
+    _pausePassedHandled = true;
+    final app = _pendingPauseApp;
+    if (app == null) return;
+    var launched = false;
+    try {
+      launched = await widget.appCatalog.launchApp(app);
+    } catch (_) {
+      launched = false;
+    }
+    if (!mounted) return;
+    if (launched) {
+      _goHome();
+    } else {
+      setState(() => _view = _HomeView.apps);
+    }
+  }
+
   void _openMenu() {
     if (_view != _HomeView.clock) {
       return;
@@ -212,6 +260,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _HomeView.essentials:
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() => _view = _HomeView.settings);
+      case _HomeView.pause:
+        FocusManager.instance.primaryFocus?.unfocus();
+        setState(() {
+          _pendingPauseApp = null;
+          _view = _HomeView.apps;
+        });
       case _HomeView.about:
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() {
@@ -535,6 +589,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             catalog: widget.appCatalog,
             onBack: _goBack,
             onLaunchSucceeded: _goHome,
+            shouldPauseApp: (app) => shouldPause(_settings, app),
+            onPauseRequested: _requestPause,
           ),
         );
       case _HomeView.settings:
@@ -559,6 +615,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: EssentialsScreen(
             catalog: widget.appCatalog,
             settings: _settings,
+          ),
+        );
+      case _HomeView.pause:
+        return LcdScreen(
+          title: 'PAUSE',
+          statusTime: statusTime,
+          batteryLevel: _batteryLevel,
+          rightLabel: 'Back',
+          onRightPressed: _goBack,
+          child: PauseScreen(
+            code: _pauseCode,
+            wait: _pauseWait,
+            onPassed: _onPausePassed,
+            onCancel: _goBack,
           ),
         );
       case _HomeView.about:

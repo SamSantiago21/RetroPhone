@@ -10,6 +10,7 @@ import 'package:retro_phone/apps/app_entry.dart';
 import 'package:retro_phone/home/home_screen.dart';
 import 'package:retro_phone/home/soft_key_bar.dart';
 import 'package:retro_phone/menu/main_menu.dart';
+import 'package:retro_phone/settings/retro_settings.dart';
 import 'package:retro_phone/theme/lcd_theme.dart';
 import 'package:retro_phone/widgets/lcd_selectable_row.dart';
 
@@ -61,6 +62,10 @@ Future<void> _pumpApp(
       appCatalog: catalog,
       homePressSource: homePress,
       fontLicenceSource: licence,
+      // Drawer launch mechanics are tested here without the pause gate;
+      // the gate itself is covered by pause_integration_test.dart.
+      settings: RetroSettings(store: MemorySettingsStore())
+        ..pauseEnabled = false,
     ),
   );
   await tester.pump();

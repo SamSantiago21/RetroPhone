@@ -14,11 +14,18 @@ class AppDrawer extends StatefulWidget {
     required this.catalog,
     required this.onBack,
     required this.onLaunchSucceeded,
+    this.shouldPauseApp,
+    this.onPauseRequested,
   });
 
   final AppCatalog catalog;
   final VoidCallback onBack;
   final VoidCallback onLaunchSucceeded;
+
+  /// Optional pause gate (milestone 6). When [shouldPauseApp] returns
+  /// true for an app, [onPauseRequested] runs instead of launching.
+  final bool Function(AppEntry app)? shouldPauseApp;
+  final ValueChanged<AppEntry>? onPauseRequested;
 
   static const Key searchKey = Key('app-search');
   static const Key listKey = Key('app-list');
@@ -150,6 +157,13 @@ class _AppDrawerState extends State<AppDrawer> {
 
   Future<void> _launch(AppEntry app) async {
     if (_launching) {
+      return;
+    }
+    final shouldPause = widget.shouldPauseApp;
+    final onPauseRequested = widget.onPauseRequested;
+    if (shouldPause != null && onPauseRequested != null && shouldPause(app)) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      onPauseRequested(app);
       return;
     }
     _launching = true;

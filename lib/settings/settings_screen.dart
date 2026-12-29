@@ -4,7 +4,7 @@ import '../theme/lcd_themes.dart';
 import '../widgets/lcd_selectable_row.dart';
 import 'retro_settings.dart';
 
-enum SettingsRow { essentials, theme, textSize, layout }
+enum SettingsRow { essentials, theme, textSize, layout, pause, pauseWait }
 
 extension SettingsRowDetails on SettingsRow {
   String get label => switch (this) {
@@ -12,6 +12,8 @@ extension SettingsRowDetails on SettingsRow {
     SettingsRow.theme => 'Theme',
     SettingsRow.textSize => 'Text size',
     SettingsRow.layout => 'Layout',
+    SettingsRow.pause => 'Pause',
+    SettingsRow.pauseWait => 'Pause wait',
   };
 }
 
@@ -57,6 +59,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         widget.settings.cycleTextSize();
       case SettingsRow.layout:
         widget.settings.cycleLayout();
+      case SettingsRow.pause:
+        final settings = widget.settings;
+        settings.update(() => settings.pauseEnabled = !settings.pauseEnabled);
+      case SettingsRow.pauseWait:
+        final settings = widget.settings;
+        settings.update(
+          () => settings.pauseWaitEnabled = !settings.pauseWaitEnabled,
+        );
     }
   }
 
@@ -67,6 +77,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       SettingsRow.theme => LcdThemeSpec.of(settings.themeId).label,
       SettingsRow.textSize => settings.textSize.label,
       SettingsRow.layout => settings.layout.label,
+      SettingsRow.pause => settings.pauseEnabled ? 'On' : 'Off',
+      SettingsRow.pauseWait => settings.pauseWaitEnabled ? 'On' : 'Off',
     };
   }
 

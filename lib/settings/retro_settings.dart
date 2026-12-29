@@ -198,6 +198,21 @@ final class RetroSettings extends ChangeNotifier {
     });
   }
 
+  /// Records one pause-gated open of [id] for today ([day] is a
+  /// `YYYY-MM-DD` key) and returns the count including this open.
+  int recordPauseOpen(String id, String day) {
+    var count = 1;
+    update(() {
+      final current = pauseCounts[id];
+      count = (current != null && current.day == day) ? current.count + 1 : 1;
+      pauseCounts = Map.unmodifiable({
+        ...pauseCounts,
+        id: (day: day, count: count),
+      });
+    });
+    return count;
+  }
+
   /// Drops essentials that are no longer installed. Returns true if changed.
   bool pruneEssentials(Set<String> knownIds) {
     final kept = essentialIds.where(knownIds.contains).toList();

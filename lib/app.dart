@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,7 @@ class RetroPhoneApp extends StatefulWidget {
     this.fontLicenceSource = const AssetFontLicenceSource(),
     this.settingsStore,
     this.settings,
+    this.pauseRandom,
   });
 
   final Clock clock;
@@ -30,6 +32,7 @@ class RetroPhoneApp extends StatefulWidget {
   final FontLicenceSource fontLicenceSource;
   final SettingsStore? settingsStore;
   final RetroSettings? settings;
+  final Random? pauseRandom;
 
   @override
   State<RetroPhoneApp> createState() => _RetroPhoneAppState();
@@ -76,6 +79,7 @@ class _RetroPhoneAppState extends State<RetroPhoneApp> {
             homePressSource: widget.homePressSource,
             fontLicenceSource: widget.fontLicenceSource,
             settings: _settings,
+            pauseRandom: widget.pauseRandom,
           ),
         );
       },
