@@ -1,10 +1,75 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The two colours of the monochrome LCD.
+import 'lcd_themes.dart';
+
+/// The two colours of the monochrome LCD (Moss, the default theme).
+/// Kept as constants for the default theme; widgets should read the
+/// active pair via [LcdTheme.of] so other themes take effect.
 abstract final class LcdPalette {
   static const Color glass = Color(0xFFB4C39A);
   static const Color ink = Color(0xFF1C2A18);
+}
+
+/// Active LCD colours carried through the widget tree.
+final class LcdColors extends ThemeExtension<LcdColors> {
+  const LcdColors({
+    required this.glass,
+    required this.ink,
+    required this.textScale,
+  });
+
+  factory LcdColors.of(LcdThemeId id, LcdTextSize textSize) {
+    final spec = LcdThemeSpec.of(id);
+    return LcdColors(
+      glass: spec.glass,
+      ink: spec.ink,
+      textScale: textSize.scale,
+    );
+  }
+
+  final Color glass;
+  final Color ink;
+  final double textScale;
+
+  static const LcdColors moss = LcdColors(
+    glass: LcdPalette.glass,
+    ink: LcdPalette.ink,
+    textScale: 1,
+  );
+
+  @override
+  LcdColors copyWith({Color? glass, Color? ink, double? textScale}) {
+    return LcdColors(
+      glass: glass ?? this.glass,
+      ink: ink ?? this.ink,
+      textScale: textScale ?? this.textScale,
+    );
+  }
+
+  @override
+  ThemeExtension<LcdColors> lerp(ThemeExtension<LcdColors>? other, double t) {
+    // Hard-edged: no smooth colour motion, snap to the target.
+    return other is LcdColors ? other : this;
+  }
+}
+
+/// Lookup helpers for the active LCD theme.
+abstract final class LcdTheme {
+  static LcdColors of(BuildContext context) {
+    return Theme.of(context).extension<LcdColors>() ?? LcdColors.moss;
+  }
+
+  /// Returns [style] recoloured to the active ink and scaled for the
+  /// active text size.
+  static TextStyle style(BuildContext context, TextStyle style) {
+    final colors = of(context);
+    final size = style.fontSize;
+    return style.copyWith(
+      color: colors.ink,
+      fontSize: size == null ? null : size * colors.textScale,
+    );
+  }
 }
 
 abstract final class LcdTypography {
@@ -15,7 +80,6 @@ abstract final class LcdTypography {
     fontSize: 44,
     height: 1,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle clockDate = TextStyle(
@@ -23,7 +87,6 @@ abstract final class LcdTypography {
     fontSize: 15,
     height: 1,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle battery = TextStyle(
@@ -31,7 +94,6 @@ abstract final class LcdTypography {
     fontSize: 15,
     height: 1,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle softKey = TextStyle(
@@ -39,7 +101,6 @@ abstract final class LcdTypography {
     fontSize: 13,
     height: 1,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle search = TextStyle(
@@ -47,7 +108,6 @@ abstract final class LcdTypography {
     fontSize: 14,
     height: 1.2,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle appList = TextStyle(
@@ -55,7 +115,6 @@ abstract final class LcdTypography {
     fontSize: 15,
     height: 1,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle message = TextStyle(
@@ -63,7 +122,6 @@ abstract final class LcdTypography {
     fontSize: 14,
     height: 1.2,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle menuTitle = TextStyle(
@@ -71,7 +129,6 @@ abstract final class LcdTypography {
     fontSize: 15,
     height: 1,
     letterSpacing: 2,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle aboutLabel = TextStyle(
@@ -79,7 +136,6 @@ abstract final class LcdTypography {
     fontSize: 11,
     height: 1,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle aboutHeading = TextStyle(
@@ -87,7 +143,6 @@ abstract final class LcdTypography {
     fontSize: 14,
     height: 1.2,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle aboutValue = TextStyle(
@@ -95,7 +150,6 @@ abstract final class LcdTypography {
     fontSize: 15,
     height: 1.2,
     letterSpacing: 1,
-    color: LcdPalette.ink,
   );
 
   static const TextStyle licence = TextStyle(
@@ -103,11 +157,38 @@ abstract final class LcdTypography {
     fontSize: 12,
     height: 1.5,
     letterSpacing: 0.5,
-    color: LcdPalette.ink,
+  );
+
+  static const TextStyle statusStrip = TextStyle(
+    fontFamily: pixelFontFamily,
+    fontSize: 12,
+    height: 1,
+    letterSpacing: 1,
   );
 }
 
 abstract final class LcdSystemUi {
+  static SystemUiOverlayStyle overlayStyleFor(LcdColors colors) {
+    final isDarkBackground =
+        lcdContrastRatio(colors.glass, colors.ink) > 0 &&
+        colors.glass.computeLuminance() < 0.18;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDarkBackground
+          ? Brightness.light
+          : Brightness.dark,
+      statusBarBrightness: isDarkBackground
+          ? Brightness.dark
+          : Brightness.light,
+      systemNavigationBarColor: colors.glass,
+      systemNavigationBarDividerColor: colors.glass,
+      systemNavigationBarIconBrightness: isDarkBackground
+          ? Brightness.light
+          : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    );
+  }
+
   static const SystemUiOverlayStyle overlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
@@ -119,24 +200,39 @@ abstract final class LcdSystemUi {
   );
 }
 
-ThemeData buildLcdTheme() {
-  const colorScheme = ColorScheme(
-    brightness: Brightness.light,
-    primary: LcdPalette.ink,
-    onPrimary: LcdPalette.glass,
-    secondary: LcdPalette.ink,
-    onSecondary: LcdPalette.glass,
-    error: LcdPalette.ink,
-    onError: LcdPalette.glass,
-    surface: LcdPalette.glass,
-    onSurface: LcdPalette.ink,
+ThemeData buildLcdTheme({
+  LcdThemeId themeId = LcdThemeId.moss,
+  LcdTextSize textSize = LcdTextSize.standard,
+}) {
+  final colors = LcdColors.of(themeId, textSize);
+  final inkStyle = TextStyle(color: colors.ink);
+  final colorScheme = ColorScheme(
+    brightness: colors.glass.computeLuminance() < 0.18
+        ? Brightness.dark
+        : Brightness.light,
+    primary: colors.ink,
+    onPrimary: colors.glass,
+    secondary: colors.ink,
+    onSecondary: colors.glass,
+    error: colors.ink,
+    onError: colors.glass,
+    surface: colors.glass,
+    onSurface: colors.ink,
   );
 
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
-    scaffoldBackgroundColor: LcdPalette.glass,
+    scaffoldBackgroundColor: colors.glass,
     fontFamily: LcdTypography.pixelFontFamily,
     splashFactory: NoSplash.splashFactory,
+    extensions: [colors],
+    textTheme: TextTheme(
+      bodyMedium: inkStyle,
+      bodyLarge: inkStyle,
+      bodySmall: inkStyle,
+      titleMedium: inkStyle,
+      titleLarge: inkStyle,
+    ),
   );
 }

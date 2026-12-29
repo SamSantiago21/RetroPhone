@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'about/app_info.dart';
@@ -6,9 +8,10 @@ import 'apps/home_press_source.dart';
 import 'battery/battery_source.dart';
 import 'clock/clock.dart';
 import 'home/home_screen.dart';
+import 'settings/retro_settings.dart';
 import 'theme/lcd_theme.dart';
 
-class RetroPhoneApp extends StatelessWidget {
+class RetroPhoneApp extends StatefulWidget {
   const RetroPhoneApp({
     super.key,
     this.clock = const SystemClock(),
@@ -16,6 +19,8 @@ class RetroPhoneApp extends StatelessWidget {
     this.appCatalog = const PlatformAppCatalog(),
     this.homePressSource = const PlatformHomePressSource(),
     this.fontLicenceSource = const AssetFontLicenceSource(),
+    this.settingsStore,
+    this.settings,
   });
 
   final Clock clock;
@@ -23,20 +28,53 @@ class RetroPhoneApp extends StatelessWidget {
   final AppCatalog appCatalog;
   final HomePressSource homePressSource;
   final FontLicenceSource fontLicenceSource;
+  final SettingsStore? settingsStore;
+  final RetroSettings? settings;
+
+  @override
+  State<RetroPhoneApp> createState() => _RetroPhoneAppState();
+}
+
+class _RetroPhoneAppState extends State<RetroPhoneApp> {
+  late final RetroSettings _settings;
+
+  @override
+  void initState() {
+    super.initState();
+    _settings = widget.settings ?? RetroSettings(store: widget.settingsStore);
+    unawaited(_settings.load());
+  }
+
+  @override
+  void dispose() {
+    if (widget.settings == null) {
+      _settings.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppInfo.name,
-      debugShowCheckedModeBanner: false,
-      theme: buildLcdTheme(),
-      home: HomeScreen(
-        clock: clock,
-        batterySource: batterySource,
-        appCatalog: appCatalog,
-        homePressSource: homePressSource,
-        fontLicenceSource: fontLicenceSource,
-      ),
+    return AnimatedBuilder(
+      animation: _settings,
+      builder: (context, _) {
+        return MaterialApp(
+          title: AppInfo.name,
+          debugShowCheckedModeBanner: false,
+          theme: buildLcdTheme(
+            themeId: _settings.themeId,
+            textSize: _settings.textSize,
+          ),
+          home: HomeScreen(
+            clock: widget.clock,
+            batterySource: widget.batterySource,
+            appCatalog: widget.appCatalog,
+            homePressSource: widget.homePressSource,
+            fontLicenceSource: widget.fontLicenceSource,
+            settings: _settings,
+          ),
+        );
+      },
     );
   }
 }

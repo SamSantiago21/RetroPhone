@@ -278,7 +278,7 @@ void main() {
     expect(find.byType(AppDrawer), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.byType(MainMenu), findsOneWidget);
-    expect(find.text('14:05'), findsNothing);
+    expect(find.text('14:05'), findsOneWidget);
     expect(
       tester
           .widget<LcdSelectableRow>(
@@ -365,7 +365,7 @@ void main() {
 
       expect(catalog.launchedApps, [_calendar]);
       expect(find.byType(AppDrawer), findsNothing);
-      expect(find.text('14:05'), findsOneWidget);
+      expect(find.text('14:05'), findsWidgets);
       expect(find.text('Menu'), findsOneWidget);
       expect(catalog.activeChangeListeners, 0);
       expect(tester.takeException(), isNull);
@@ -409,7 +409,7 @@ void main() {
 
       expect(catalog.launchedApps, [_calendar]);
       expect(find.byType(AppDrawer), findsNothing);
-      expect(find.text('14:05'), findsOneWidget);
+      expect(find.text('14:05'), findsWidgets);
 
       await _disposeApp(tester);
     },
@@ -464,7 +464,7 @@ void main() {
     expect(find.byType(AppDrawer), findsOneWidget);
     expect(find.text('Maps'), findsNothing);
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('14:05'), findsNothing);
+    expect(find.text('14:05'), findsOneWidget);
 
     await _disposeApp(tester);
   });
@@ -820,7 +820,7 @@ void main() {
 
     expect(find.byType(AppDrawer), findsNothing);
     expect(find.byType(MainMenu), findsOneWidget);
-    expect(find.text('14:05'), findsNothing);
+    expect(find.text('14:05'), findsOneWidget);
     expect(
       tester
           .widget<LcdSelectableRow>(
@@ -836,7 +836,7 @@ void main() {
     await _flushAsync(tester);
 
     expect(find.byType(MainMenu), findsNothing);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
     expect(find.text('Menu'), findsOneWidget);
 
     expect(await tester.binding.handlePopRoute(), isTrue);
@@ -844,7 +844,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
     expect(find.byType(AppDrawer), findsNothing);
     expect(find.byType(MainMenu), findsNothing);
 
@@ -869,7 +869,7 @@ void main() {
     homePress.pressHome();
     await tester.pump();
     expect(find.byType(AppDrawer), findsNothing);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
 
     await _openDrawer(tester);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -880,7 +880,7 @@ void main() {
     homePress.pressHome();
     await tester.pump();
     expect(find.byType(AppDrawer), findsNothing);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
     expect(catalog.activeChangeListeners, 0);
 
     await _openDrawer(tester);
@@ -895,7 +895,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
     expect(find.byType(AppDrawer), findsNothing);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
     expect(catalog.activeChangeListeners, 0);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
@@ -914,7 +914,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(find.byType(AppDrawer), findsNothing);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
     expect(catalog.activeChangeListeners, 0);
 
     await _disposeApp(tester);
@@ -939,19 +939,19 @@ void main() {
     clock.advance(const Duration(seconds: 50));
     await tester.pump(const Duration(seconds: 50));
     expect(find.byType(AppDrawer), findsOneWidget);
-    expect(find.text('14:05'), findsNothing);
+    expect(find.text('14:06'), findsOneWidget);
 
     await tester.tap(find.text('Back'));
     await _flushAsync(tester);
     expect(find.byType(AppDrawer), findsNothing);
     expect(find.byType(MainMenu), findsOneWidget);
-    expect(find.text('14:06'), findsNothing);
+    expect(find.text('14:06'), findsOneWidget);
 
     await tester.tap(find.text('Back'));
     await _flushAsync(tester);
 
     expect(find.byType(MainMenu), findsNothing);
-    expect(find.text('14:06'), findsOneWidget);
+    expect(find.text('14:06'), findsWidgets);
 
     await _disposeApp(tester);
   });

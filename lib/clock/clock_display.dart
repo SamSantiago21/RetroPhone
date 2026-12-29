@@ -29,6 +29,7 @@ class ClockDisplay extends StatelessWidget {
         ? 'Battery level unavailable'
         : 'Battery level $batteryLevel percent';
 
+    final colors = LcdTheme.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -38,7 +39,7 @@ class ClockDisplay extends StatelessWidget {
             key: timeKey,
             maxLines: 1,
             textAlign: TextAlign.center,
-            style: LcdTypography.clockTime,
+            style: LcdTypography.clockTime.copyWith(color: colors.ink),
           ),
         ),
         const SizedBox(height: 14),
@@ -48,7 +49,7 @@ class ClockDisplay extends StatelessWidget {
             key: dateKey,
             maxLines: 1,
             textAlign: TextAlign.center,
-            style: LcdTypography.clockDate,
+            style: LcdTheme.style(context, LcdTypography.clockDate),
           ),
         ),
         const SizedBox(height: 26),
@@ -61,14 +62,17 @@ class ClockDisplay extends StatelessWidget {
                 CustomPaint(
                   key: batteryGaugeKey,
                   size: _BatteryGaugePainter.size,
-                  painter: _BatteryGaugePainter(level: batteryLevel),
+                  painter: _BatteryGaugePainter(
+                    level: batteryLevel,
+                    ink: colors.ink,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   batteryLabel,
                   key: batteryKey,
                   maxLines: 1,
-                  style: LcdTypography.battery,
+                  style: LcdTheme.style(context, LcdTypography.battery),
                 ),
               ],
             ),
@@ -91,17 +95,18 @@ class _ScaledLine extends StatelessWidget {
 }
 
 class _BatteryGaugePainter extends CustomPainter {
-  const _BatteryGaugePainter({required this.level});
+  const _BatteryGaugePainter({required this.level, required this.ink});
 
   static const Size size = Size(46, 24);
   static const int _segmentCount = 8;
 
   final int? level;
+  final Color ink;
 
   @override
   void paint(Canvas canvas, Size size) {
     final ink = Paint()
-      ..color = LcdPalette.ink
+      ..color = this.ink
       ..isAntiAlias = false;
 
     // Squared battery body with a terminal nub on the right.
@@ -125,6 +130,6 @@ class _BatteryGaugePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BatteryGaugePainter oldDelegate) {
-    return oldDelegate.level != level;
+    return oldDelegate.level != level || oldDelegate.ink != ink;
   }
 }

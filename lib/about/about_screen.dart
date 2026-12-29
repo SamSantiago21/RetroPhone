@@ -34,34 +34,35 @@ class _AboutScreenState extends State<AboutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('ABOUT', style: LcdTypography.menuTitle),
-          const SizedBox(height: 16),
           const _AboutField(label: 'NAME', value: AppInfo.name),
           const _AboutField(label: 'VERSION', value: AppInfo.version),
           const SizedBox(height: 20),
-          const Text('FONT LICENCE', style: LcdTypography.aboutHeading),
+          Text(
+            'FONT LICENCE',
+            style: LcdTheme.style(context, LcdTypography.aboutHeading),
+          ),
           const SizedBox(height: 8),
           FutureBuilder<String>(
             future: _licence,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return const Text(
+                return Text(
                   'FONT LICENCE UNAVAILABLE',
                   key: AboutScreen.errorKey,
-                  style: LcdTypography.message,
+                  style: LcdTheme.style(context, LcdTypography.message),
                 );
               }
               if (!snapshot.hasData) {
-                return const Text(
+                return Text(
                   'LOADING',
                   key: AboutScreen.loadingKey,
-                  style: LcdTypography.message,
+                  style: LcdTheme.style(context, LcdTypography.message),
                 );
               }
               return Text(
                 snapshot.data!,
                 key: AboutScreen.licenceKey,
-                style: LcdTypography.licence,
+                style: LcdTheme.style(context, LcdTypography.licence),
               );
             },
           ),
@@ -79,18 +80,19 @@ class _AboutField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = LcdTheme.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: LcdPalette.ink, width: 1)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.ink, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: LcdTypography.aboutLabel),
+          Text(label, style: LcdTheme.style(context, LcdTypography.aboutLabel)),
           const SizedBox(height: 6),
-          Text(value, style: LcdTypography.aboutValue),
+          Text(value, style: LcdTheme.style(context, LcdTypography.aboutValue)),
         ],
       ),
     );

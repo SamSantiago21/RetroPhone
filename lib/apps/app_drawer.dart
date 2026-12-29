@@ -175,6 +175,7 @@ class _AppDrawerState extends State<AppDrawer> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = LcdTheme.of(context);
     final filteredApps = filterAppEntries(_apps, _query);
 
     return Column(
@@ -188,27 +189,27 @@ class _AppDrawerState extends State<AppDrawer> {
                   key: AppDrawer.searchKey,
                   controller: _searchController,
                   onChanged: _onQueryChanged,
-                  style: LcdTypography.search,
-                  cursorColor: LcdPalette.ink,
+                  style: LcdTheme.style(context, LcdTypography.search),
+                  cursorColor: colors.ink,
                   cursorWidth: 2,
                   autocorrect: false,
                   enableSuggestions: false,
                   textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'SEARCH',
-                    hintStyle: LcdTypography.search,
+                    hintStyle: LcdTheme.style(context, LcdTypography.search),
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     border: UnderlineInputBorder(
-                      borderSide: BorderSide(color: LcdPalette.ink, width: 2),
+                      borderSide: BorderSide(color: colors.ink, width: 2),
                       borderRadius: BorderRadius.zero,
                     ),
                     enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: LcdPalette.ink, width: 2),
+                      borderSide: BorderSide(color: colors.ink, width: 2),
                       borderRadius: BorderRadius.zero,
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: LcdPalette.ink, width: 2),
+                      borderSide: BorderSide(color: colors.ink, width: 2),
                       borderRadius: BorderRadius.zero,
                     ),
                   ),
@@ -231,32 +232,32 @@ class _AppDrawerState extends State<AppDrawer> {
   Widget _buildBody(List<AppEntry> apps) {
     if (!_initialLoadComplete) {
       if (_initialLoadFailed) {
-        return const Center(
+        return Center(
           child: Text(
             'APPS UNAVAILABLE',
             key: AppDrawer.errorKey,
             textAlign: TextAlign.center,
-            style: LcdTypography.message,
+            style: LcdTheme.style(context, LcdTypography.message),
           ),
         );
       }
-      return const Center(
+      return Center(
         child: Text(
           'LOADING',
           key: AppDrawer.loadingKey,
           textAlign: TextAlign.center,
-          style: LcdTypography.message,
+          style: LcdTheme.style(context, LcdTypography.message),
         ),
       );
     }
 
     if (apps.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'NO APPS FOUND',
           key: AppDrawer.emptyKey,
           textAlign: TextAlign.center,
-          style: LcdTypography.message,
+          style: LcdTheme.style(context, LcdTypography.message),
         ),
       );
     }

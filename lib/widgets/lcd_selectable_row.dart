@@ -19,9 +19,11 @@ class LcdSelectableRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = selected ? LcdPalette.ink : LcdPalette.glass;
-    final foreground = selected ? LcdPalette.glass : LcdPalette.ink;
-    final textStyle = LcdTypography.appList.copyWith(color: foreground);
+    final colors = LcdTheme.of(context);
+    final background = selected ? colors.ink : colors.glass;
+    final foreground = selected ? colors.glass : colors.ink;
+    final base = LcdTheme.style(context, LcdTypography.appList);
+    final textStyle = base.copyWith(color: foreground);
     final number = leading;
     final semanticLabel = number == null ? label : '$number $label';
 
@@ -42,9 +44,7 @@ class LcdSelectableRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: background,
-            border: const Border(
-              bottom: BorderSide(color: LcdPalette.ink, width: 1),
-            ),
+            border: Border(bottom: BorderSide(color: colors.ink, width: 1)),
           ),
           child: Row(
             children: [

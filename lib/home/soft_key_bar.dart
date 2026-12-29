@@ -21,9 +21,10 @@ class SoftKeyBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = LcdTheme.of(context);
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: LcdPalette.ink, width: 2)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.ink, width: 2)),
       ),
       child: SafeArea(
         top: false,
@@ -87,7 +88,11 @@ class _SoftKey extends StatelessWidget {
           alignment: alignment,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Text(text, maxLines: 1, style: LcdTypography.softKey),
+            child: Text(
+              text,
+              maxLines: 1,
+              style: LcdTheme.style(context, LcdTypography.softKey),
+            ),
           ),
         ),
       ),

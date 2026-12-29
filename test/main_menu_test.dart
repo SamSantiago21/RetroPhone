@@ -291,7 +291,7 @@ void main() {
       await _flushAsync(tester);
 
       expect(find.byType(MainMenu), findsNothing);
-      expect(find.text('14:05'), findsOneWidget);
+      expect(find.text('14:05'), findsWidgets);
       expect(find.text('Menu'), findsOneWidget);
 
       await _openMenu(tester);
@@ -312,7 +312,7 @@ void main() {
 
       expect(find.byType(MainMenu), findsOneWidget);
       expect(_row(tester, MainMenuItem.phoneSettings).selected, isTrue);
-      expect(find.text('14:05'), findsNothing);
+      expect(find.text('14:05'), findsOneWidget);
 
       catalog
         ..holdSettings = false
@@ -358,12 +358,12 @@ void main() {
       expect(find.byType(AboutScreen), findsNothing);
       expect(find.byType(MainMenu), findsOneWidget);
       expect(_row(tester, MainMenuItem.about).selected, isTrue);
-      expect(find.text('14:05'), findsNothing);
+      expect(find.text('14:05'), findsOneWidget);
 
       expect(await tester.binding.handlePopRoute(), isTrue);
       await _flushAsync(tester);
       expect(find.byType(MainMenu), findsNothing);
-      expect(find.text('14:05'), findsOneWidget);
+      expect(find.text('14:05'), findsWidgets);
       expect(find.text('Menu'), findsOneWidget);
 
       await _openMenu(tester);
@@ -376,7 +376,7 @@ void main() {
       homePress.pressHome();
       await tester.pump();
       expect(find.byType(AboutScreen), findsNothing);
-      expect(find.text('14:05'), findsOneWidget);
+      expect(find.text('14:05'), findsWidgets);
 
       await _openMenu(tester);
       await tester.tap(find.text('Phone settings'));
@@ -384,7 +384,7 @@ void main() {
       homePress.pressHome();
       await tester.pump();
       expect(find.byType(MainMenu), findsNothing);
-      expect(find.text('14:05'), findsOneWidget);
+      expect(find.text('14:05'), findsWidgets);
 
       await _disposeApp(tester);
     },

@@ -51,9 +51,9 @@ void main() {
     await _pumpApp(tester, clock: clock, battery: battery);
 
     expect(find.text('NO SERVICE'), findsNothing);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
     expect(find.text('TUE 29 DEC 2026'), findsOneWidget);
-    expect(find.text('--%'), findsOneWidget);
+    expect(find.text('--%'), findsWidgets);
 
     final scaffold = tester.widget<Scaffold>(find.byKey(HomeScreen.screenKey));
     expect(scaffold.backgroundColor, LcdPalette.glass);
@@ -72,7 +72,7 @@ void main() {
 
     battery.emit(78);
     await tester.pump();
-    expect(find.text('78%'), findsOneWidget);
+    expect(find.text('78%'), findsWidgets);
     expect(find.text('--%'), findsNothing);
 
     await _disposeApp(tester);
@@ -89,19 +89,19 @@ void main() {
       use24HourFormat: false,
     );
 
-    expect(find.text('2:05 PM'), findsOneWidget);
+    expect(find.text('2:05 PM'), findsWidgets);
     expect(find.text('14:05'), findsNothing);
 
     tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
     tester.binding.platformDispatcher.onMetricsChanged?.call();
     await tester.pump();
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
     expect(find.text('2:05 PM'), findsNothing);
 
     tester.platformDispatcher.alwaysUse24HourFormatTestValue = false;
     tester.binding.platformDispatcher.onMetricsChanged?.call();
     await tester.pump();
-    expect(find.text('2:05 PM'), findsOneWidget);
+    expect(find.text('2:05 PM'), findsWidgets);
 
     await _disposeApp(tester);
   });
@@ -113,26 +113,26 @@ void main() {
     final battery = FakeBatterySource();
     await _pumpApp(tester, clock: clock, battery: battery);
 
-    expect(find.text('23:59'), findsOneWidget);
+    expect(find.text('23:59'), findsWidgets);
     expect(find.text('THU 31 DEC 2026'), findsOneWidget);
 
     clock.advance(const Duration(seconds: 49));
     await tester.pump(const Duration(seconds: 49));
-    expect(find.text('23:59'), findsOneWidget);
+    expect(find.text('23:59'), findsWidgets);
     expect(find.text('THU 31 DEC 2026'), findsOneWidget);
 
     clock.advance(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('00:00'), findsOneWidget);
+    expect(find.text('00:00'), findsWidgets);
     expect(find.text('FRI 1 JAN 2027'), findsOneWidget);
 
     clock.advance(const Duration(seconds: 59));
     await tester.pump(const Duration(seconds: 59));
-    expect(find.text('00:00'), findsOneWidget);
+    expect(find.text('00:00'), findsWidgets);
 
     clock.advance(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('00:01'), findsOneWidget);
+    expect(find.text('00:01'), findsWidgets);
 
     await _disposeApp(tester);
   });
@@ -153,7 +153,7 @@ void main() {
 
       clock.advance(const Duration(seconds: 50));
       await tester.pump(const Duration(seconds: 50));
-      expect(find.text('14:06'), findsOneWidget);
+      expect(find.text('14:06'), findsWidgets);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       await tester.pump();
@@ -162,7 +162,7 @@ void main() {
 
       clock.advance(const Duration(minutes: 2));
       await tester.pump(const Duration(minutes: 2));
-      expect(find.text('14:06'), findsOneWidget);
+      expect(find.text('14:06'), findsWidgets);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
@@ -171,7 +171,7 @@ void main() {
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
-      expect(find.text('14:08'), findsOneWidget);
+      expect(find.text('14:08'), findsWidgets);
       expect(battery.activeListeners, 1);
       expect(battery.listenCount, 2);
       expect(battery.cancelCount, 1);
@@ -186,7 +186,7 @@ void main() {
 
       clock.advance(const Duration(seconds: 60));
       await tester.pump(const Duration(seconds: 60));
-      expect(find.text('14:09'), findsOneWidget);
+      expect(find.text('14:09'), findsWidgets);
 
       await _disposeApp(tester);
       expect(battery.activeListeners, 0);
@@ -203,21 +203,21 @@ void main() {
 
     battery.emit(64);
     await tester.pump();
-    expect(find.text('64%'), findsOneWidget);
+    expect(find.text('64%'), findsWidgets);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     await tester.pump();
     expect(battery.activeListeners, 0);
-    expect(find.text('64%'), findsOneWidget);
+    expect(find.text('64%'), findsWidgets);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(battery.activeListeners, 1);
-    expect(find.text('64%'), findsOneWidget);
+    expect(find.text('64%'), findsWidgets);
 
     battery.emit(52);
     await tester.pump();
-    expect(find.text('52%'), findsOneWidget);
+    expect(find.text('52%'), findsWidgets);
 
     await _disposeApp(tester);
   });
@@ -229,23 +229,23 @@ void main() {
     final battery = FakeBatterySource();
     await _pumpApp(tester, clock: clock, battery: battery);
 
-    expect(find.text('--%'), findsOneWidget);
+    expect(find.text('--%'), findsWidgets);
     expect(find.text('0%'), findsNothing);
 
     battery.emitError();
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('--%'), findsOneWidget);
+    expect(find.text('--%'), findsWidgets);
     expect(find.text('0%'), findsNothing);
 
     battery.emit(42);
     await tester.pump();
-    expect(find.text('42%'), findsOneWidget);
+    expect(find.text('42%'), findsWidgets);
 
     battery.emitError();
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('42%'), findsOneWidget);
+    expect(find.text('42%'), findsWidgets);
     expect(find.text('0%'), findsNothing);
 
     await _disposeApp(tester);
@@ -263,7 +263,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('14:05'), findsOneWidget);
+    expect(find.text('14:05'), findsWidgets);
 
     await _disposeApp(tester);
   });

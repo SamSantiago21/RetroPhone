@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/lcd_theme.dart';
 import '../widgets/lcd_selectable_row.dart';
 
-enum MainMenuItem { apps, phoneSettings, about }
+enum MainMenuItem { apps, phoneSettings, settings, about }
 
 extension MainMenuItemDetails on MainMenuItem {
   int get number => index + 1;
@@ -11,6 +10,7 @@ extension MainMenuItemDetails on MainMenuItem {
   String get label => switch (this) {
     MainMenuItem.apps => 'Apps',
     MainMenuItem.phoneSettings => 'Phone settings',
+    MainMenuItem.settings => 'Settings',
     MainMenuItem.about => 'About',
   };
 }
@@ -35,10 +35,6 @@ class MainMenu extends StatelessWidget {
       key: listKey,
       padding: EdgeInsets.zero,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 20, 16, 12),
-          child: Text('MENU', style: LcdTypography.menuTitle),
-        ),
         for (final item in MainMenuItem.values)
           LcdSelectableRow(
             key: itemKey(item),
