@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/lcd_themes.dart';
 
@@ -26,6 +27,23 @@ final class MemorySettingsStore implements SettingsStore {
   Future<void> write(String value) async => _value = value;
 
   String? get stored => _value;
+}
+
+/// Platform store backed by Kotlin SharedPreferences (no permission needed).
+final class PlatformSettingsStore implements SettingsStore {
+  const PlatformSettingsStore();
+
+  static const MethodChannel _channel = MethodChannel('retro_phone/settings');
+
+  @override
+  Future<String?> read() => _channel.invokeMethod<String>('getSettings');
+
+  @override
+  Future<void> write(String value) async {
+    await _channel.invokeMethod<bool>('setSettings', <String, Object?>{
+      'value': value,
+    });
+  }
 }
 
 /// All user settings, held in [ChangeNotifier] so the app can rebuild
@@ -165,4 +183,26 @@ final class RetroSettings extends ChangeNotifier {
   void cycleLayout() => update(() {
     layout = layout == LcdLayout.list ? LcdLayout.grid : LcdLayout.list;
   });
+
+  bool isEssential(String id) => essentialIds.contains(id);
+
+  /// Adds [id] as the last essential (max six) or removes it if present.
+  /// Order is the order apps were chosen; re-adding moves to the end.
+  void toggleEssential(String id) {
+    update(() {
+      if (essentialIds.contains(id)) {
+        essentialIds = List.unmodifiable(essentialIds.where((e) => e != id));
+      } else if (essentialIds.length < 6) {
+        essentialIds = List.unmodifiable([...essentialIds, id]);
+      }
+    });
+  }
+
+  /// Drops essentials that are no longer installed. Returns true if changed.
+  bool pruneEssentials(Set<String> knownIds) {
+    final kept = essentialIds.where(knownIds.contains).toList();
+    if (kept.length == essentialIds.length) return false;
+    update(() => essentialIds = List.unmodifiable(kept));
+    return true;
+  }
 }

@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
     private var appCatalogHandler: AppCatalogHandler? = null
     private var appChangeStreamHandler: AppChangeStreamHandler? = null
     private var launcherChannel: MethodChannel? = null
+    private var settingsHandler: SettingsHandler? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +44,10 @@ class MainActivity : FlutterActivity() {
         appChangeStreamHandler = appChangeHandler
         EventChannel(messenger, APP_CHANGES_CHANNEL).setStreamHandler(appChangeHandler)
 
+        val settings = SettingsHandler(applicationContext)
+        settingsHandler = settings
+        MethodChannel(messenger, SETTINGS_CHANNEL).setMethodCallHandler(settings)
+
         launcherChannel = MethodChannel(messenger, LAUNCHER_CHANNEL)
     }
 
@@ -62,6 +67,7 @@ class MainActivity : FlutterActivity() {
         appCatalogHandler = null
         launcherChannel?.setMethodCallHandler(null)
         launcherChannel = null
+        settingsHandler = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -101,5 +107,6 @@ class MainActivity : FlutterActivity() {
         private const val APPS_CHANNEL = "retro_phone/apps"
         private const val APP_CHANGES_CHANNEL = "retro_phone/apps/changes"
         private const val LAUNCHER_CHANNEL = "retro_phone/launcher"
+        private const val SETTINGS_CHANNEL = "retro_phone/settings"
     }
 }

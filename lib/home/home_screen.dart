@@ -7,16 +7,20 @@ import '../about/about_screen.dart';
 import '../about/app_info.dart';
 import '../apps/app_catalog.dart';
 import '../apps/app_drawer.dart';
+import '../apps/app_entry.dart';
 import '../apps/home_press_source.dart';
 import '../battery/battery_source.dart';
 import '../clock/clock.dart';
 import '../clock/clock_display.dart';
 import '../clock/clock_format.dart';
 import '../menu/main_menu.dart';
+import '../settings/essentials_screen.dart';
 import '../settings/retro_settings.dart';
 import '../settings/settings_screen.dart';
 import '../theme/lcd_theme.dart';
+import '../theme/lcd_themes.dart';
 import '../widgets/lcd_screen.dart';
+import '../widgets/lcd_selectable_row.dart';
 
 enum _HomeView { clock, menu, apps, settings, essentials, about }
 
@@ -39,6 +43,9 @@ class HomeScreen extends StatefulWidget {
   final RetroSettings? settings;
 
   static const Key screenKey = Key('lcd-screen');
+  static const Key essentialsListKey = Key('home-essentials');
+  static const Key essentialsGridKey = Key('home-essentials-grid');
+  static const Key noEssentialsKey = Key('home-no-essentials');
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -53,6 +60,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _minuteTimer;
   StreamSubscription<int>? _batterySubscription;
   StreamSubscription<void>? _homePressSubscription;
+  StreamSubscription<void>? _catalogChangesSubscription;
+  List<AppEntry> _homeApps = const [];
+  String? _selectedEssentialId;
+  bool _launchingEssential = false;
 
   @override
   void initState() {
@@ -63,12 +74,70 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     _scheduleMinuteTimer();
     _startBattery();
+    if (_settings.essentialIds.isNotEmpty) {
+      _maybeSubscribeCatalog();
+      unawaited(_loadHomeApps());
+    }
+  }
+
+  void _maybeSubscribeCatalog() {
+    // Subscribing is deferred until there are essentials to show, so the
+    // drawer remains the only catalog listener in the common case.
+    _catalogChangesSubscription ??= widget.appCatalog.changes.listen(
+      (_) => unawaited(_loadHomeApps()),
+      onError: (Object error, StackTrace stackTrace) {},
+    );
+  }
+
+  Future<void> _loadHomeApps() async {
+    try {
+      final apps = sortAppEntries(await widget.appCatalog.loadApps());
+      if (!mounted) return;
+      setState(() => _homeApps = apps);
+    } catch (_) {
+      // Keep the last known list (or empty) on failure.
+    }
+  }
+
+  List<AppEntry> _essentialApps() {
+    final byId = {for (final app in _homeApps) app.id: app};
+    return [
+      for (final id in _settings.essentialIds)
+        if (byId[id] != null) byId[id]!,
+    ];
+  }
+
+  void _onEssentialTap(AppEntry app) {
+    if (_launchingEssential) return;
+    if (_selectedEssentialId == app.id) {
+      unawaited(_launchEssential(app));
+      return;
+    }
+    setState(() => _selectedEssentialId = app.id);
+  }
+
+  Future<void> _launchEssential(AppEntry app) async {
+    if (_launchingEssential) return;
+    _launchingEssential = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    var launched = false;
+    try {
+      launched = await widget.appCatalog.launchApp(app);
+    } catch (_) {
+      launched = false;
+    }
+    _launchingEssential = false;
+    if (!mounted) return;
+    if (!launched) {
+      await _loadHomeApps();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _homePressSubscription?.cancel();
+    _catalogChangesSubscription?.cancel();
     _cancelMinuteTimer();
     _stopBattery();
     super.dispose();
@@ -110,12 +179,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
-    if (_view == _HomeView.clock && _selectedMenuItem == null) {
+    if (_view == _HomeView.clock &&
+        _selectedMenuItem == null &&
+        _selectedEssentialId == null) {
       return;
     }
     setState(() {
       _view = _HomeView.clock;
       _selectedMenuItem = null;
+      _selectedEssentialId = null;
     });
   }
 
@@ -264,6 +336,120 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _statusTime(bool use24HourFormat) =>
       formatClockTime(_now, use24HourFormat: use24HourFormat);
 
+  Widget _buildEssentials(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _settings,
+      builder: (context, _) {
+        final settings = _settings;
+        if (settings.essentialIds.isNotEmpty) {
+          _maybeSubscribeCatalog();
+        } else {
+          _catalogChangesSubscription?.cancel();
+          _catalogChangesSubscription = null;
+        }
+        if (settings.essentialIds.isEmpty) {
+          return Center(
+            child: Text(
+              'MENU > SETTINGS > ESSENTIALS',
+              key: HomeScreen.noEssentialsKey,
+              textAlign: TextAlign.center,
+              style: LcdTheme.style(context, LcdTypography.message),
+            ),
+          );
+        }
+        // Asked for essentials but the catalog has not arrived (or an
+        // essential vanished): load once the ids are known.
+        if (_homeApps.isEmpty) {
+          unawaited(_loadHomeApps());
+          return Center(
+            child: Text(
+              'LOADING',
+              style: LcdTheme.style(context, LcdTypography.message),
+            ),
+          );
+        }
+        final apps = _essentialApps();
+        if (apps.isEmpty) {
+          return Center(
+            child: Text(
+              'NO ESSENTIALS FOUND',
+              key: HomeScreen.noEssentialsKey,
+              textAlign: TextAlign.center,
+              style: LcdTheme.style(context, LcdTypography.message),
+            ),
+          );
+        }
+        if (settings.layout == LcdLayout.grid) {
+          return _buildEssentialsGrid(context, apps);
+        }
+        return ListView.builder(
+          key: HomeScreen.essentialsListKey,
+          padding: EdgeInsets.zero,
+          itemCount: apps.length,
+          itemBuilder: (context, index) {
+            final app = apps[index];
+            return LcdSelectableRow(
+              key: ValueKey<String>('home-essential-${app.id}'),
+              leading: '${index + 1}',
+              label: app.label,
+              selected: _selectedEssentialId == app.id,
+              onTap: () => _onEssentialTap(app),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildEssentialsGrid(BuildContext context, List<AppEntry> apps) {
+    final colors = LcdTheme.of(context);
+    return GridView.builder(
+      key: HomeScreen.essentialsGridKey,
+      padding: const EdgeInsets.all(8),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisExtent: 64,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+      ),
+      itemCount: apps.length,
+      itemBuilder: (context, index) {
+        final app = apps[index];
+        final selected = _selectedEssentialId == app.id;
+        final semanticLabel = '${index + 1} ${app.label}';
+        return Semantics(
+          container: true,
+          button: true,
+          selected: selected,
+          label: semanticLabel,
+          onTap: () => _onEssentialTap(app),
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _onEssentialTap(app),
+            child: Container(
+              decoration: BoxDecoration(
+                color: selected ? colors.ink : colors.glass,
+                border: Border.all(color: colors.ink, width: 2),
+              ),
+              padding: const EdgeInsets.all(8),
+              alignment: Alignment.centerLeft,
+              child: Text(
+                semanticLabel,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: LcdTheme.style(
+                  context,
+                  LcdTypography.appList,
+                ).copyWith(color: selected ? colors.glass : colors.ink),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final use24HourFormat = MediaQuery.alwaysUse24HourFormatOf(context);
@@ -298,15 +484,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           batteryLevel: _batteryLevel,
           leftLabel: 'Menu',
           onLeftPressed: _openMenu,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: ClockDisplay(
-                now: _now,
-                use24HourFormat: use24HourFormat,
-                batteryLevel: _batteryLevel,
+          child: Column(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 24,
+                    ),
+                    child: ClockDisplay(
+                      now: _now,
+                      use24HourFormat: use24HourFormat,
+                      batteryLevel: _batteryLevel,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              Container(
+                height: 2,
+                width: double.infinity,
+                color: LcdTheme.of(context).ink,
+              ),
+              Expanded(flex: 4, child: _buildEssentials(context)),
+            ],
           ),
         );
       case _HomeView.menu:
@@ -354,12 +556,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           batteryLevel: _batteryLevel,
           rightLabel: 'Back',
           onRightPressed: _goBack,
-          child: Center(
-            child: Text(
-              'NO ESSENTIALS YET',
-              textAlign: TextAlign.center,
-              style: LcdTheme.style(context, LcdTypography.message),
-            ),
+          child: EssentialsScreen(
+            catalog: widget.appCatalog,
+            settings: _settings,
           ),
         );
       case _HomeView.about:

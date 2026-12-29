@@ -41,7 +41,11 @@ class _RetroPhoneAppState extends State<RetroPhoneApp> {
   @override
   void initState() {
     super.initState();
-    _settings = widget.settings ?? RetroSettings(store: widget.settingsStore);
+    _settings =
+        widget.settings ??
+        RetroSettings(
+          store: widget.settingsStore ?? const PlatformSettingsStore(),
+        );
     unawaited(_settings.load());
   }
 
